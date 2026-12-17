@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Musik Coklat</title>
+<meta name="claude:search" content="Aplikasi pemutar musik mobile bergaya YouTube Music dengan tema coklat tua dan orange. Ada tab Beranda, Cari, dan Koleksi, mini player, layar pemutar penuh dengan progress dan tombol putar, serta pencarian lagu. Juga dikenal sebagai klon music streaming app.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="music-api-base" content="">
+<link rel="stylesheet" href="music-audius.css">
+</head>
+<body>
+<div class="app" id="app">
+
+<!-- BERANDA -->
+<section class="screen on" id="s-home">
+  <div class="top"><h1>Beranda</h1><div class="ic"><button class="ibtn" id="homeReset" aria-label="Kembali ke Beranda" title="Kembali ke Beranda">⟲</button><button class="ibtn friend-trigger" aria-label="Teman" title="Teman">☺</button></div></div>
+  <div class="chips" id="moods"></div>
+  <div class="chips" id="genres" style="padding-top:0"></div>
+  <div id="filterView"></div>
+  <div id="forYou"></div>
+  <div class="sec"><h2>Tangga lagu Indonesia</h2><button class="arrow" type="button" data-section="chartId" aria-label="Lihat semua Tangga lagu Indonesia">›</button></div>
+  <div class="hscroll" id="chartId"><div clampty" style="padding:10px 18px">Memuat...</div></div>
+  <div class="sec"><h2>Hits dunia</h2><button class="arrow" type="button" data-section="chartUs" aria-label="Lihat semua Hits dunia">›</button></div>
+  <div class="hscroll" id="chartUs"><div class="empty" style="padding:10px 18px">Memuat...</div></div>
+  <div class="sec"><h2>Speed dial</h2><button class="arrow" type="button" data-section="speed" aria-label="Lihat semua Speed dial">›</button></div>
+  <div class="grid3" id="speed"></div>
+  <div class="sec"><h2>Mix lagu</h2><button class="arrow" type="button" data-section="mix" aria-label="Lihat semua Mix lagu">›</button></div>
+  <div id="mix"></div>
+  <div class="sec"><h2>Populer sekarang</h2><button class="arrow" type="button" data-section="plist" aria-label="Lihat semua Populer sekarang">›</button></div>
+  <div class="hscroll" id="plist"></div>
+  <div class="sec"><h2>Trending</h2><button class="arrow" type="button" data-section="trend" aria-label="Lihat semua Trending">›</button></div>
+  <div id="trend"></div>
+  <div class="sec" id="albH"><h2>Album populer</h2><button class="arrow" type="button" data-section="albums" aria-label="Lihat semua Album populer">›</button></div>
+  <div class="hscroll" id="albums"></div>
+  <div class="sec"><h2>Pilihan minggu ini</h2><button class="arrow" type="button" data-section="gym" aria-label="Lihat semua Pilihan minggu ini">›</button></div>
+  <div class="hscroll" id="gym"></div>
+  <div class="sec"><h2>Lagi naik daun</h2><button class="arrow" type="button" data-section="run" aria-label="Lihat semua Lagi naik daun">›</button></div>
+  <div class="hscroll" id="run"></div>
+  <p class="empty" style="padding:10px">Sumber: YouTube. Video diputar melalui pemutar resmi; iklan mengikuti YouTube.</p>
+  <button class="fab" id="shuffle" aria-label="Acak" style="position:fixed;position:absolute">⤨</button>
+</section>
+
+<!-- CARI -->
+<section class="screen" id="s-search">
+  <label class="search"><span id="sBack" style="color:var(--acc2);cursor:pointer">⌕</span><input id="q" placeholder="Cari lagu, artis, podcast" autocomplete="off"><button id="qx" class="ibtn" style="display:none;width:32px;height:32px" aria-label="Hapus">✕</button></label>
+  <div id="sBody"></div>
+</section>
+
+<!-- KOLEKSI -->
+<section class="screen" id="s-lib">
+  <div class="top"><h1>Koleksi</h1><div class="ic"><button class="ibtn">⟲</button><button class="ibtn friend-trigger" aria-label="Teman" title="Teman">☺</button></div></div>
+  <div class="vgrid" id="libGrid"></div>
+  <div id="libDetail"></div>
+</section>
+
+<section class="screen" id="albumView" style="z-index:6;background:var(--bg)"></section>
+<section class="friends-view" id="friendsView" aria-label="Halaman Teman"></section>
+<!-- MINI PLAYER -->
+<div class="mini" id="mini" role="button" tabindex="0"><div class="cv" id="mCv"></div><div class="t"><b id="mT"></b><small id="mA"></small></div>
+  <button class="mb" id="mPrev" aria-label="Sebelumnya">⏮</button><button class="mb" id="mPlay" aria-label="Putar atau jeda">▶</button><button class="mb" id="mNext" aria-label="Berikutnya">⏭</button></div>
+
+<nav class="nav" data-active="home">
+  <button data-go="home" class="on" aria-current="page" aria-controls="s-home"><i>⌂</i>Beranda</button>
+  <button data-go="search" aria-controls="s-search"><i>⌕</i>Cari</button>
+  <button data-go="lib" aria-controls="s-lib"><i>▤</i>Koleksi</button>
+</nav>
+
+<!-- FULL PLAYER -->
+<div class="player" id="player">
+  <div class="ptop"><button class="ibtn" id="pClose" style="background:var(--surf)" aria-label="Tutup">⌄</button>
+    <div class="tog"><button id="coverMode" class="active" aria-label="Cover" title="Cover: jeda video" aria-pressed="true">♫</button><button id="videoMode" aria-label="Video" title="Video YouTube" aria-pressed="false">▷</button></div>
+  </div>
+  <div class="art" id="art"></div>
+  <div id="ytWrap" style="display:none;width:100%;aspect-ratio:16/9;border-radius:22px;overflow:hidden;background:#000"><div id="ytp" style="width:100%;height:100%"></div></div>
+  <div class="info"><div><h3 id="pT"></h3><p id="pA"></p></div>
+    <div class="pill"><button id="share" aria-label="Bagikan">⇪</button><button id="like" aria-label="Suka">♡</button></div></div>
+  <div class="prog"><div class="track" id="track"><b id="fill"></b></div><div class="times"><span id="cur">0:00</span><span id="dur">3:53</span></div></div>
+  <div class="ctl"><button class="side" id="pPrev" aria-label="Sebelumnya">⏮</button><button class="main" id="pPlay"><span id="pIc">▶</span><span id="pTx">Putar</span></button><button class="side" id="pNext" aria-label="Berikutnya">⏭</button></div>
+  <div class="tools"><button>≣</button><button>☾</button><button id="shufB" aria-label="Acak">⤨</button><button>✎</button><button id="repB" aria-label="Ulang">↻</button><button id="moreB" aria-label="Lainnya">⋮</button></div>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet">
+  <div style="display:flex;gap:12px;align-items:center"><div class="cv sm" id="shCv"></div><div><b id="shT" style="font-weight:500"></b><br><small id="shA" style="color:var(--mut)"></small></div></div>
+  <div class="vol">Volume<input type="range" id="vol" min="0" max="100" value="100"><div style="text-align:right;font-size:13px;color:var(--acc2)" id="volV">100%</div></div>
+  <div class="acts"><button data-t="Radio dimulai">◉<br>Mulai radio</button><button data-t="Ditambahkan ke playlist">≣<br>Tambah ke pl...</button><button data-t="Tautan disalin">⇪<br>Bagikan</button></div>
+  <div class="item" data-t="Membuka halaman artis"><span>☺</span><span id="shA2"></span></div>
+  <div class="item" data-t="Membuka album" style="border-radius:4px 4px 16px 16px"><span>◍</span><span>Lihat album</span></div>
+</div>
+<div class="toast" id="toast"></div>
+</div>
+
+<script src="music-audius.js?v=22"></script>
+</body>
+</html>

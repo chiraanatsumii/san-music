@@ -1,0 +1,378 @@
+"""
+Backend Musik Coklat -> YouTube Music (audio saja).
+
+Endpoint:
+  GET /api/health               cek server hidup
+  GET /api/search?q=..&limit=20 cari lagu di YouTube Music
+  GET /api/charts?region=ID|US  tangga lagu (fallback ke pencarian)
+  GET /api/stream/<videoId>     audio saja (tanpa video), mendukung Range/seek
+
+Tidak ada video yang pernah dikirim ke browser: stream yang dipilih selalu
+format "bestaudio", dan frontend hanya menampilkan cover + <audio>.
+"""
+import os
+import re
+import time
+import threading
+from concurrent.futures import ThreadPoolExecutor
+from urllib.parse import urlparse, parse_qs
+
+import requests
+from flask import Flask, Response, jsonify, request, send_from_directory, stream_with_context
+from ytmusicapi import YTMusic
+import yt_dlp
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+STATIC_DIR = os.environ.get("STATIC_DIR", os.path.join(HERE, "..", "html"))
+ALLOWED_ORIGINS = os.environ.get("ALLOWED_ORIGINS", "*")  # contoh: https://musikku.com
+VIDEO_ID_RE = re.compile(r"^[A-Za-z0-9_-]{11}$")
+
+app = Flask(__name__, static_folder=None)
+ytm = YTMusic()  # tanpa login, cukup untuk search & charts publik
+
+# ---------- cache sederhana ----------
+_cache, _lock = {}, threading.Lock()
+
+
+def cache_get(key):
+    with _lock:
+        hit = _cache.get(key)
+        if hit and hit[0] > time.time():
+            return hit[1]
+        _cache.pop(key, None)
+    return None
+
+
+def cache_set(key, value, ttl):
+    with _lock:
+        if len(_cache) > 2000:  # jaga memori
+            _cache.clear()
+        _cache[key] = (time.time() + ttl, value)
+
+
+# ---------- CORS ----------
+@app.after_request
+def add_cors(resp):
+    origin = request.headers.get("Origin", "")
+    if ALLOWED_ORIGINS == "*":
+        resp.headers["Access-Control-Allow-Origin"] = "*"
+    elif origin and origin in [o.strip() for o in ALLOWED_ORIGINS.split(",")]:
+        resp.headers["Access-Control-Allow-Origin"] = origin
+        resp.headers["Vary"] = "Origin"
+    resp.headers["Access-Control-Allow-Headers"] = "Range, Content-Type"
+    resp.headers["Access-Control-Expose-Headers"] = "Content-Range, Accept-Ranges, Content-Length"
+    return resp
+
+
+# ---------- normalisasi data lagu ----------
+def big_cover(thumbs, video_id=""):
+    """Ambil cover terbesar; cover YouTube Music (googleusercontent) dinaikkan ke 544px persegi."""
+    url = ""
+    if thumbs:
+        best = max(thumbs, key=lambda t: (t.get("width") or 0) * (t.get("height") or 0))
+        url = best.get("url", "")
+    if not url and video_id:
+        return f"https://i.ytimg.com/vi/{video_id}/hqdefault.jpg"
+    if "googleusercontent.com" in url or "ggpht.com" in url:
+        url = re.sub(r"=w\d+-h\d+.*$", "=w544-h544-l90-rj", url)
+    return url
+
+
+def norm(item):
+    vid = item.get("videoId")
+    if not vid:
+        return None
+    artists = item.get("artists") or []
+    artist = ", ".join(a.get("name", "") for a in artists if a.get("name")) or item.get("author") or "Unknown"
+    dur = item.get("duration_seconds") or 0
+    if not dur and item.get("duration"):
+        try:
+            parts = [int(x) for x in str(item["duration"]).split(":")]
+            dur = sum(p * 60 ** i for i, p in enumerate(reversed(parts)))
+        except ValueError:
+            dur = 0
+    return {
+        "id": vid,
+        "title": item.get("title") or "Tanpa judul",
+        "artist": artist,
+        "duration": int(dur),
+        "cover": big_cover(item.get("thumbnails") or item.get("thumbnail"), vid),
+    }
+
+
+def dedupe(items, limit):
+    seen, out = set(), []
+    for it in items:
+        n = norm(it) if "videoId" in it else it
+        if n and n["id"] not in seen:
+            seen.add(n["id"])
+            out.append(n)
+        if len(out) >= limit:
+            break
+    return out
+
+
+def with_retry(fn, tries=3, base=0.6):
+    """Ulangi panggilan ke YouTube Music bila gagal sementara (jaringan/limit)."""
+    last = None
+    for i in range(tries):
+        try:
+            return fn()
+        except Exception as e:  # noqa: BLE001
+            last = e
+            if i < tries - 1:
+                time.sleep(base * (2 ** i))
+    raise last
+
+
+def search_songs(q, limit):
+    key = f"s:{q.lower()}:{limit}"
+    hit = cache_get(key)
+    if hit is not None:
+        return hit
+    res = with_retry(lambda: ytm.search(q, filter="songs", limit=limit))
+    if len(res) < 3:  # beberapa kueri lebih cocok sebagai video musik
+        res = res + with_retry(lambda: ytm.search(q, filter="videos", limit=limit))
+    out = dedupe(res, limit)
+    cache_set(key, out, 600)
+    return out
+
+
+CHART_QUERY = {
+    "ID": "lagu indonesia terpopuler",
+    "US": "top hits global songs",
+}
+
+
+def get_charts(region, limit=25):
+    region = region.upper()
+    key = f"c:{region}:{limit}"
+    hit = cache_get(key)
+    if hit is not None:
+        return hit
+    out = []
+    try:
+        ch = with_retry(lambda: ytm.get_charts(region), tries=2)
+        raw = []
+        for section in ("songs", "videos"):
+            raw += (ch.get(section) or {}).get("items", []) if isinstance(ch.get(section), dict) else (ch.get(section) or [])
+        out = dedupe(raw, limit)
+    except Exception:
+        out = []
+    if len(out) < 8:  # chart kosong/berubah -> fallback pencarian
+        out = dedupe(out + search_songs(CHART_QUERY.get(region, "top hits"), limit), limit)
+    cache_set(key, out, 3600)
+    return out
+
+
+# ---------- resolusi audio (yt-dlp) ----------
+YDL_OPTS = {
+    "format": "bestaudio[ext=m4a]/bestaudio/best",
+    "quiet": True,
+    "no_warnings": True,
+    "noplaylist": True,
+    "skip_download": True,
+    "socket_timeout": 20,
+    # YouTube kini butuh runtime JS untuk membuka link audio; node/deno harus terpasang di server.
+    "js_runtimes": {"deno": {}, "node": {}},
+    "remote_components": ["ejs:github"],
+}
+if os.environ.get("YTDLP_COOKIES"):  # opsional, bila server kena "Sign in to confirm you're not a bot"
+    YDL_OPTS["cookiefile"] = os.environ["YTDLP_COOKIES"]
+if os.environ.get("YTDLP_PROXY"):
+    YDL_OPTS["proxy"] = os.environ["YTDLP_PROXY"]
+
+
+# Urutan percobaan: bila satu cara klien YouTube gagal, coba cara lain otomatis.
+# Urutan percobaan: bila satu cara gagal, coba cara lain otomatis (klien YouTube / alamat sumber berbeda).
+M, W = "https://music.youtube.com/watch?v={}", "https://www.youtube.com/watch?v={}"
+ATTEMPTS = [(None, M), (None, W), (["web_music"], M), (["tv"], W), (["android_vr"], W), (["web_safari"], W)]
+
+_pool = ThreadPoolExecutor(max_workers=int(os.environ.get("RESOLVE_WORKERS", 3)))
+_inflight = {}  # videoId -> Future (satu lagu hanya diproses sekali walau diminta banyak)
+stats = {"resolved": 0, "failed": 0, "warmed": 0, "last_resolve_ms": 0}
+
+
+def _extract(video_id, clients, url_tpl):
+    opts = dict(YDL_OPTS)
+    if clients:
+        opts["extractor_args"] = {"youtube": {"player_client": clients}}
+    with yt_dlp.YoutubeDL(opts) as ydl:
+        return ydl.extract_info(url_tpl.format(video_id), download=False)
+
+
+def _resolve_now(video_id):
+    t0, last = time.time(), None
+    for clients, tpl in ATTEMPTS:
+        if True:
+            try:
+                info = _extract(video_id, clients, tpl)
+                url = info.get("url")
+                if not url:
+                    raise RuntimeError("Tidak ada format audio")
+                if not (urlparse(url).hostname or "").endswith("googlevideo.com"):
+                    raise RuntimeError("Host audio tidak dikenal")
+                ext = info.get("ext", "m4a")
+                data = {
+                    "url": url,
+                    "headers": {k: v for k, v in (info.get("http_headers") or {}).items()
+                                if k.lower() in ("user-agent", "accept", "accept-language")},
+                    "mime": "audio/mp4" if ext == "m4a" else ("audio/webm" if ext == "webm" else f"audio/{ext}"),
+                }
+                try:  # link YouTube kedaluwarsa; hormati parameter expire
+                    exp = int(parse_qs(urlparse(url).query).get("expire", [0])[0])
+                    ttl = max(60, min(exp - time.time() - 300, 4 * 3600)) if exp else 3600
+                except ValueError:
+                    ttl = 3600
+                cache_set(f"a:{video_id}", data, ttl)
+                stats["resolved"] += 1
+                stats["last_resolve_ms"] = int((time.time() - t0) * 1000)
+                return data
+            except Exception as e:  # noqa: BLE001
+                last = e
+    stats["failed"] += 1
+    raise last or RuntimeError("Gagal memproses audio")
+
+
+def _resolve_job(video_id):
+    try:
+        return _resolve_now(video_id)
+    finally:
+        with _lock:
+            _inflight.pop(video_id, None)
+
+
+def _submit(video_id):
+    with _lock:
+        fut = _inflight.get(video_id)
+        if fut is None:
+            fut = _pool.submit(_resolve_job, video_id)
+            _inflight[video_id] = fut
+    return fut
+
+
+def resolve_audio(video_id):
+    hit = cache_get(f"a:{video_id}")
+    if hit:
+        return hit
+    return _submit(video_id).result(timeout=90)
+
+
+def warm(video_ids):
+    """Siapkan link audio di belakang layar agar lagu berikutnya langsung bunyi."""
+    started = 0
+    for vid in list(dict.fromkeys(video_ids))[:4]:
+        if not VIDEO_ID_RE.match(vid) or cache_get(f"a:{vid}"):
+            continue
+        if len(_inflight) >= 6:  # jangan membanjiri YouTube / mengganggu lagu yang sedang diputar
+            break
+        _submit(vid)
+        started += 1
+    stats["warmed"] += started
+    return started
+
+
+# ---------- routes ----------
+@app.route("/api/health")
+def health():
+    return jsonify(ok=True, yt_dlp=yt_dlp.version.__version__, inflight=len(_inflight), **stats)
+
+
+@app.route("/api/warm")
+def api_warm():
+    ids = [x for x in (request.args.get("ids") or "").split(",") if x]
+    return jsonify(started=warm(ids))
+
+
+@app.route("/api/search")
+def api_search():
+    q = (request.args.get("q") or "").strip()
+    if not q:
+        return jsonify(items=[])
+    limit = max(1, min(int(request.args.get("limit", 20) or 20), 40))
+    try:
+        return jsonify(items=search_songs(q[:120], limit))
+    except Exception as e:
+        return jsonify(error=str(e), items=[]), 502
+
+
+@app.route("/api/charts")
+def api_charts():
+    region = (request.args.get("region") or "ID")[:2]
+    try:
+        return jsonify(items=get_charts(region))
+    except Exception as e:
+        return jsonify(error=str(e), items=[]), 502
+
+
+def open_upstream(info, rng):
+    headers = dict(info["headers"])
+    headers["Range"] = rng or "bytes=0-"
+    last = None
+    for i in range(3):  # koneksi putus sesaat -> ulangi
+        try:
+            return requests.get(info["url"], headers=headers, stream=True, timeout=(10, 30))
+        except requests.RequestException as e:
+            last = e
+            time.sleep(0.4 * (i + 1))
+    raise last
+
+
+@app.route("/api/stream/<video_id>")
+def api_stream(video_id):
+    if not VIDEO_ID_RE.match(video_id):
+        return jsonify(error="id tidak valid"), 400
+    rng = request.headers.get("Range")
+    try:
+        info = resolve_audio(video_id)
+        up = open_upstream(info, rng)
+        if up.status_code in (403, 410):  # link basi -> ambil ulang sekali
+            with _lock:
+                _cache.pop(f"a:{video_id}", None)
+            info = resolve_audio(video_id)
+            up = open_upstream(info, rng)
+    except Exception as e:
+        return jsonify(error=str(e)), 502
+    if up.status_code not in (200, 206):
+        return jsonify(error=f"sumber audio menolak ({up.status_code})"), 502
+
+    headers = {"Content-Type": info["mime"], "Accept-Ranges": "bytes", "Cache-Control": "private, max-age=3600"}
+    for h in ("Content-Length", "Content-Range"):
+        if h in up.headers:
+            headers[h] = up.headers[h]
+
+    def body():
+        try:
+            for chunk in up.iter_content(64 * 1024):
+                if chunk:
+                    yield chunk
+        finally:
+            up.close()
+
+    return Response(stream_with_context(body()), status=up.status_code, headers=headers)
+
+
+# ---------- sajikan website (opsional, satu server untuk semuanya) ----------
+def index_file():
+    """Halaman utama: index.html, atau music-audius.html, atau file .html pertama di folder html/."""
+    for name in ("index.html", "music-audius.html"):
+        if os.path.exists(os.path.join(STATIC_DIR, name)):
+            return name
+    htmls = sorted(f for f in os.listdir(STATIC_DIR) if f.endswith(".html"))
+    return htmls[0] if htmls else "index.html"
+
+
+@app.route("/")
+def index():
+    return send_from_directory(STATIC_DIR, index_file())
+
+
+@app.route("/<path:path>")
+def static_files(path):
+    if path.startswith("api/") or path.endswith((".sql", ".py")):
+        return jsonify(error="not found"), 404
+    return send_from_directory(STATIC_DIR, path)
+
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 8080)))
