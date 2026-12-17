@@ -62,6 +62,16 @@ Berhenti: Ctrl+C.
    (atau isi `content` pada `<meta name="music-api-base">` di HTML).
 4. Bila website di hosting terpisah, set env `ALLOWED_ORIGINS=https://websitekamu.com` di server.
 
+## Deploy otomatis ke SFTP (GitHub Actions)
+Workflow ada di `.github/workflows/deploy.yml`; jalan saat push ke `main` atau manual
+(Actions > Deploy ke SFTP > Run workflow). Isi dulu di GitHub, Settings > Secrets and variables > Actions:
+- Secret `SFTP_PASSWORD` (wajib; password SFTP dari halaman Team)
+- Secret `SFTP_HOST`, `SFTP_PORT`, `SFTP_USER` (opsional; bawaan `sg-sqp07.d1.tare.global`, `3128`, `tenant_0816ec97.db495872`)
+- Variable `SFTP_REMOTE_DIR` (opsional; folder tujuan di server, bawaan `./`)
+
+Yang diunggah: seluruh proyek kecuali `.git`, `.github`, `.venv`, `__pycache__`, `*.pyc`,
+`cloudflared.deb`, dan `pyvenv.cfg`. File di server yang tidak ada di repo tidak dihapus.
+
 ## Catatan
 - Masukan (Supabase): jalankan feedback_supabase.sql di Supabase, lalu isi SUPABASE_URL dan
   SUPABASE_ANON_KEY di music-audius.js (tidak saya ubah).
