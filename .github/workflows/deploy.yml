@@ -35,7 +35,7 @@ jobs:
       #   Variable SFTP_REMOTE_DIR (opsional, folder tujuan di server, bawaan "./")
       - name: Upload via SFTP
         env:
-          SFTP_HOST: ${{ secrets.SFTP_HOST || 'sg-sqp07.d1.tare.global' }}
+          SFTP_HOST: ${{ secrets.SFTP_HOST || 'sg-sqp07.d1tare.global' }}
           SFTP_PORT: ${{ secrets.SFTP_PORT || '3128' }}
           SFTP_USER: ${{ secrets.SFTP_USER || 'tenant_0816ec97.db495872' }}
           SFTP_PASSWORD: ${{ secrets.SFTP_PASSWORD }}
@@ -44,6 +44,10 @@ jobs:
           set -euo pipefail
           if [ -z "${SFTP_PASSWORD}" ]; then
             echo "::error::Secret SFTP_PASSWORD belum diisi (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+          if ! getent hosts "${SFTP_HOST}"; then
+            echo "::error::Host '${SFTP_HOST}' tidak bisa di-resolve. Periksa nilai Secret SFTP_HOST (tanpa sftp:// dan tanpa :port)."
             exit 1
           fi
 
