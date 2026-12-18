@@ -294,8 +294,10 @@ def _resolve_now(video_id):
             except Exception as e:  # noqa: BLE001
                 last = e
                 if _is_bot_check(e):
-                    # Blokir bot berlaku untuk semua klien; mengulang hanya membuang waktu (timeout 90s).
-                    break
+                    # Tanpa cookies, blokir bot berlaku untuk semua klien -> berhenti.
+                    # Dengan cookies, klien lain (tv, web_safari, ...) masih bisa lolos, jadi lanjut.
+                    if not COOKIES_FILE:
+                        break
     stats["failed"] += 1
     if last is not None and _is_bot_check(last):
         stats["last_error"] = BOT_CHECK_HINT
@@ -345,8 +347,13 @@ def warm(video_ids):
 # ---------- routes ----------
 @app.route("/api/health")
 def health():
+    entries = 0
+    if COOKIES_FILE and os.path.exists(COOKIES_FILE):
+        with open(COOKIES_FILE, encoding="utf-8", errors="replace") as f:
+            entries = sum(1 for line in f if line.strip() and not line.startswith("#"))
     return jsonify(ok=True, yt_dlp=yt_dlp.version.__version__, inflight=len(_inflight),
-                   cookies=bool(COOKIES_FILE), proxy=bool(os.environ.get("YTDLP_PROXY")), **stats)
+                   cookies=bool(COOKIES_FILE), cookies_entries=entries,
+                   proxy=bool(os.environ.get("YTDLP_PROXY")), **stats)
 
 
 @app.route("/api/warm")
@@ -379,10 +386,13 @@ def api_charts():
 def open_upstream(info, rng):
     headers = dict(info["headers"])
     headers["Range"] = rng or "bytes=0-"
+    proxy = os.environ.get("YTDLP_PROXY")
+    proxies = {"http": proxy, "https": proxy} if proxy else None
     last = None
     for i in range(3):  # koneksi putus sesaat -> ulangi
         try:
-            return requests.get(info["url"], headers=headers, stream=True, timeout=(10, 30))
+            return requests.get(info["url"], headers=headers, stream=True,
+                                timeout=(10, 30), proxies=proxies)
         except requests.RequestException as e:
             last = e
             time.sleep(0.4 * (i + 1))
