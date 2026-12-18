@@ -243,7 +243,7 @@ ATTEMPTS = [(None, M), (None, W), (["web_music"], M), (["tv"], W), (["android_vr
 
 _pool = ThreadPoolExecutor(max_workers=int(os.environ.get("RESOLVE_WORKERS", 3)))
 _inflight = {}  # videoId -> Future (satu lagu hanya diproses sekali walau diminta banyak)
-stats = {"resolved": 0, "failed": 0, "warmed": 0, "last_resolve_ms": 0}
+stats = {"resolved": 0, "failed": 0, "warmed": 0, "last_resolve_ms": 0, "last_error": ""}
 
 
 def _extract(video_id, clients, url_tpl):
@@ -298,7 +298,9 @@ def _resolve_now(video_id):
                     break
     stats["failed"] += 1
     if last is not None and _is_bot_check(last):
+        stats["last_error"] = BOT_CHECK_HINT
         raise RuntimeError(BOT_CHECK_HINT)
+    stats["last_error"] = str(last)[:400] if last else "Gagal memproses audio"
     raise last or RuntimeError("Gagal memproses audio")
 
 
