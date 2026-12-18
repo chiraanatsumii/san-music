@@ -1,0 +1,14 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+pyvenv.cfg
+
+# Rahasia
+cookies.txt
+.env
+
+# Lain-lain
+cloudflared.deb
+.DS_Store
