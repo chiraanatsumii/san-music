@@ -72,6 +72,18 @@ Workflow ada di `.github/workflows/deploy.yml`; jalan saat push ke `main` atau m
 Yang diunggah: seluruh proyek kecuali `.git`, `.github`, `.venv`, `__pycache__`, `*.pyc`,
 `cloudflared.deb`, dan `pyvenv.cfg`. File di server yang tidak ada di repo tidak dihapus.
 
+## Kalau lagu tidak bisa diputar ("Sign in to confirm you're not a bot")
+YouTube memblokir IP server (biasanya IP datacenter/hosting) dan meminta verifikasi bot.
+Log akan penuh pesan `Sign in to confirm you're not a bot`. Solusi: isi salah satu env di server:
+- `YTDLP_COOKIES_CONTENT` = isi file cookies.txt (Netscape) langsung, atau
+- `YTDLP_COOKIES_B64` = isi cookies.txt yang di-encode base64, atau
+- `YTDLP_COOKIES` = path file cookies.txt di server, atau
+- `YTDLP_PROXY` = proxy residensial, mis. `http://user:pass@host:port`
+
+Cara ambil cookies.txt: login YouTube di browser, pakai ekstensi "Get cookies.txt LOCALLY"
+(atau `yt-dlp --cookies-from-browser chrome --cookies cookies.txt`), lalu salin isinya.
+Cek status: `GET /api/health` menampilkan `cookies` dan `proxy` (true/false).
+
 ## Catatan
 - Masukan (Supabase): jalankan feedback_supabase.sql di Supabase, lalu isi SUPABASE_URL dan
   SUPABASE_ANON_KEY di music-audius.js (tidak saya ubah).

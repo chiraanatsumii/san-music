@@ -166,6 +166,43 @@ def get_charts(region, limit=25):
 
 
 # ---------- resolusi audio (yt-dlp) ----------
+class _YdlLogger:
+    """Senyapkan spam log yt-dlp (mis. 'Sign in to confirm you're not a bot'); simpan ringkasannya."""
+
+    def __init__(self):
+        self.errors = []
+
+    def debug(self, msg):
+        pass
+
+    def warning(self, msg):
+        pass
+
+    def error(self, msg):
+        if "Sign in to confirm" in msg or "not a bot" in msg:
+            if not self.errors:
+                self.errors.append(msg)
+        else:
+            app.logger.error(msg)
+
+
+def _cookies_from_env():
+    """Cookies bisa dari YTDLP_COOKIES (path file), YTDLP_COOKIES_B64, atau YTDLP_COOKIES_CONTENT."""
+    path = os.environ.get("YTDLP_COOKIES", "")
+    content = os.environ.get("YTDLP_COOKIES_CONTENT", "")
+    if not content and os.environ.get("YTDLP_COOKIES_B64"):
+        import base64
+        content = base64.b64decode(os.environ["YTDLP_COOKIES_B64"]).decode("utf-8", "replace")
+    if content:
+        import tempfile
+        path = os.path.join(tempfile.gettempdir(), "yt-dlp-cookies.txt")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(content)
+    return path
+
+
+COOKIES_FILE = _cookies_from_env()
+
 YDL_OPTS = {
     "format": "bestaudio[ext=m4a]/bestaudio/best",
     "quiet": True,
@@ -177,8 +214,8 @@ YDL_OPTS = {
     "js_runtimes": {"deno": {}, "node": {}},
     "remote_components": ["ejs:github"],
 }
-if os.environ.get("YTDLP_COOKIES"):  # opsional, bila server kena "Sign in to confirm you're not a bot"
-    YDL_OPTS["cookiefile"] = os.environ["YTDLP_COOKIES"]
+if COOKIES_FILE:  # opsional, bila server kena "Sign in to confirm you're not a bot"
+    YDL_OPTS["cookiefile"] = COOKIES_FILE
 if os.environ.get("YTDLP_PROXY"):
     YDL_OPTS["proxy"] = os.environ["YTDLP_PROXY"]
 
@@ -195,10 +232,20 @@ stats = {"resolved": 0, "failed": 0, "warmed": 0, "last_resolve_ms": 0}
 
 def _extract(video_id, clients, url_tpl):
     opts = dict(YDL_OPTS)
+    opts["logger"] = _YdlLogger()
     if clients:
         opts["extractor_args"] = {"youtube": {"player_client": clients}}
     with yt_dlp.YoutubeDL(opts) as ydl:
         return ydl.extract_info(url_tpl.format(video_id), download=False)
+
+
+def _is_bot_check(err):
+    s = str(err).lower()
+    return "sign in to confirm" in s or "not a bot" in s
+
+
+BOT_CHECK_HINT = ("YouTube meminta verifikasi bot. Set YTDLP_COOKIES (file cookies.txt), "
+                  "YTDLP_COOKIES_B64, atau YTDLP_PROXY di environment server.")
 
 
 def _resolve_now(video_id):
@@ -230,7 +277,12 @@ def _resolve_now(video_id):
                 return data
             except Exception as e:  # noqa: BLE001
                 last = e
+                if _is_bot_check(e):
+                    # Blokir bot berlaku untuk semua klien; mengulang hanya membuang waktu (timeout 90s).
+                    break
     stats["failed"] += 1
+    if last is not None and _is_bot_check(last):
+        raise RuntimeError(BOT_CHECK_HINT)
     raise last or RuntimeError("Gagal memproses audio")
 
 
@@ -275,7 +327,8 @@ def warm(video_ids):
 # ---------- routes ----------
 @app.route("/api/health")
 def health():
-    return jsonify(ok=True, yt_dlp=yt_dlp.version.__version__, inflight=len(_inflight), **stats)
+    return jsonify(ok=True, yt_dlp=yt_dlp.version.__version__, inflight=len(_inflight),
+                   cookies=bool(COOKIES_FILE), proxy=bool(os.environ.get("YTDLP_PROXY")), **stats)
 
 
 @app.route("/api/warm")
