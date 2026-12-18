@@ -192,9 +192,16 @@ def _cookies_from_env():
     content = os.environ.get("YTDLP_COOKIES_CONTENT", "")
     if not content and os.environ.get("YTDLP_COOKIES_B64"):
         import base64
-        content = base64.b64decode(os.environ["YTDLP_COOKIES_B64"]).decode("utf-8", "replace")
+        try:
+            raw = "".join(os.environ["YTDLP_COOKIES_B64"].split())  # buang spasi/baris baru
+            content = base64.b64decode(raw).decode("utf-8", "replace")
+        except Exception as e:  # noqa: BLE001
+            app.logger.error("YTDLP_COOKIES_B64 tidak valid, diabaikan: %s", e)
     if content:
         import tempfile
+        if not content.lstrip().startswith("# Netscape"):
+            app.logger.error("Isi cookies bukan format Netscape (cookies.txt); diabaikan.")
+            return path
         path = os.path.join(tempfile.gettempdir(), "yt-dlp-cookies.txt")
         with open(path, "w", encoding="utf-8") as f:
             f.write(content)

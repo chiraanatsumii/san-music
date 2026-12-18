@@ -4,7 +4,15 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-PY="${PYTHON:-python3}"
+# Pakai Python dari venv yang aktif (Altare memakai .venv), bukan Python sistem.
+if [ -n "${VIRTUAL_ENV:-}" ] && [ -x "$VIRTUAL_ENV/bin/python" ]; then
+  PY="$VIRTUAL_ENV/bin/python"
+elif [ -x ".venv/bin/python" ]; then
+  PY=".venv/bin/python"
+else
+  PY="${PYTHON:-python3}"
+fi
+echo "[install] memakai $PY ($("$PY" -V 2>&1))"
 
 if ! "$PY" -m pip --version >/dev/null 2>&1; then
   echo "[install] pip tidak ditemukan, mencoba ensurepip..."
