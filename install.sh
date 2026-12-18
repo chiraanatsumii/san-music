@@ -24,5 +24,16 @@ if ! "$PY" -m pip --version >/dev/null 2>&1; then
   curl -fsSL https://bootstrap.pypa.io/get-pip.py | "$PY"
 fi
 
-"$PY" -m pip install --upgrade -r server/requirements.txt
+# Ruang disk terbatas: buang cache pip lama sebelum memasang.
+"$PY" -m pip cache purge >/dev/null 2>&1 || true
+rm -rf "${HOME}/.cache/pip" 2>/dev/null || true
+
+# Coba pasang semua (termasuk Node untuk yt-dlp). Bila disk tidak cukup,
+# tetap jalankan aplikasi tanpa Node agar situs tidak mati.
+if ! "$PY" -m pip install --no-cache-dir --upgrade -r server/requirements.txt; then
+  echo "[install] PERINGATAN: gagal memasang semua paket (kemungkinan disk penuh)."
+  echo "[install] mencoba tanpa nodejs-wheel-binaries..."
+  grep -v '^nodejs-wheel' server/requirements.txt > /tmp/requirements-no-node.txt
+  "$PY" -m pip install --no-cache-dir --upgrade -r /tmp/requirements-no-node.txt
+fi
 echo "[install] selesai."
