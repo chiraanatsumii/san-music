@@ -12,6 +12,7 @@ format "bestaudio", dan frontend hanya menampilkan cover + <audio>.
 """
 import os
 import re
+import shutil
 import time
 import threading
 from concurrent.futures import ThreadPoolExecutor
@@ -246,13 +247,18 @@ _inflight = {}  # videoId -> Future (satu lagu hanya diproses sekali walau dimin
 stats = {"resolved": 0, "failed": 0, "warmed": 0, "last_resolve_ms": 0, "last_error": ""}
 
 
-def _extract(video_id, clients, url_tpl):
+def _extract(video_id, clients, url_tpl, fmt):
     opts = dict(YDL_OPTS)
     opts["logger"] = _YdlLogger()
+    opts["format"] = fmt
     if clients:
         opts["extractor_args"] = {"youtube": {"player_client": clients}}
     with yt_dlp.YoutubeDL(opts) as ydl:
         return ydl.extract_info(url_tpl.format(video_id), download=False)
+
+
+# Format dicoba berurutan: audio m4a -> audio apa saja -> gabungan terbaik.
+FORMATS = [YDL_OPTS["format"], "ba/b", "b"]
 
 
 def _is_bot_check(err):
@@ -267,9 +273,9 @@ BOT_CHECK_HINT = ("YouTube meminta verifikasi bot. Set YTDLP_COOKIES (file cooki
 def _resolve_now(video_id):
     t0, last = time.time(), None
     for clients, tpl in ATTEMPTS:
-        if True:
+        for fmt in FORMATS:
             try:
-                info = _extract(video_id, clients, tpl)
+                info = _extract(video_id, clients, tpl, fmt)
                 url = info.get("url")
                 if not url:
                     raise RuntimeError("Tidak ada format audio")
@@ -280,7 +286,7 @@ def _resolve_now(video_id):
                     "url": url,
                     "headers": {k: v for k, v in (info.get("http_headers") or {}).items()
                                 if k.lower() in ("user-agent", "accept", "accept-language")},
-                    "mime": "audio/mp4" if ext == "m4a" else ("audio/webm" if ext == "webm" else f"audio/{ext}"),
+                    "mime": "audio/mp4" if ext in ("m4a", "mp4") else ("audio/webm" if ext == "webm" else f"audio/{ext}"),
                 }
                 try:  # link YouTube kedaluwarsa; hormati parameter expire
                     exp = int(parse_qs(urlparse(url).query).get("expire", [0])[0])
@@ -294,14 +300,15 @@ def _resolve_now(video_id):
             except Exception as e:  # noqa: BLE001
                 last = e
                 if _is_bot_check(e):
-                    # Tanpa cookies, blokir bot berlaku untuk semua klien -> berhenti.
-                    # Dengan cookies, klien lain (tv, web_safari, ...) masih bisa lolos, jadi lanjut.
                     if not COOKIES_FILE:
-                        break
+                        stats["failed"] += 1
+                        stats["last_error"] = BOT_CHECK_HINT
+                        raise RuntimeError(BOT_CHECK_HINT)
+                    break  # klien ini diblokir -> coba klien berikutnya
+                if "format is not available" in str(e).lower():
+                    continue  # coba format yang lebih longgar pada klien yang sama
+                break  # error lain -> coba klien berikutnya
     stats["failed"] += 1
-    if last is not None and _is_bot_check(last):
-        stats["last_error"] = BOT_CHECK_HINT
-        raise RuntimeError(BOT_CHECK_HINT)
     stats["last_error"] = str(last)[:400] if last else "Gagal memproses audio"
     raise last or RuntimeError("Gagal memproses audio")
 
@@ -353,6 +360,7 @@ def health():
             entries = sum(1 for line in f if line.strip() and not line.startswith("#"))
     return jsonify(ok=True, yt_dlp=yt_dlp.version.__version__, inflight=len(_inflight),
                    cookies=bool(COOKIES_FILE), cookies_entries=entries,
+                   js_runtime=(shutil.which("node") or shutil.which("deno") or ""),
                    proxy=bool(os.environ.get("YTDLP_PROXY")), **stats)
 
 
