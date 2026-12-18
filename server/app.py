@@ -31,6 +31,22 @@ VIDEO_ID_RE = re.compile(r"^[A-Za-z0-9_-]{11}$")
 app = Flask(__name__, static_folder=None)
 ytm = YTMusic()  # tanpa login, cukup untuk search & charts publik
 
+
+def _ensure_js_runtime():
+    """yt-dlp butuh node/deno/bun untuk membuka format audio; pakai node dari paket pip bila ada."""
+    if shutil.which("node") or shutil.which("deno") or shutil.which("bun"):
+        return
+    try:
+        import nodejs_wheel
+        bindir = os.path.join(os.path.dirname(nodejs_wheel.__file__), "bin")
+        if os.path.exists(os.path.join(bindir, "node")):
+            os.environ["PATH"] = bindir + os.pathsep + os.environ.get("PATH", "")
+    except ImportError:
+        pass
+
+
+_ensure_js_runtime()
+
 # ---------- cache sederhana ----------
 _cache, _lock = {}, threading.Lock()
 

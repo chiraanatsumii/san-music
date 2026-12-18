@@ -3,3 +3,5 @@ requests>=2.31
 gunicorn>=22.0
 ytmusicapi>=1.8
 yt-dlp
+# Runtime JS untuk yt-dlp membuka format audio YouTube (tanpa ini: "Requested format is not available")
+nodejs-wheel-binaries
