@@ -192,11 +192,20 @@ def _cookies_from_env():
     content = os.environ.get("YTDLP_COOKIES_CONTENT", "")
     if not content and os.environ.get("YTDLP_COOKIES_B64"):
         import base64
+        import zlib
         try:
             raw = "".join(os.environ["YTDLP_COOKIES_B64"].split())  # buang spasi/baris baru
-            content = base64.b64decode(raw).decode("utf-8", "replace")
+            raw += "=" * (-len(raw) % 4)  # toleransi padding yang hilang
+            data = base64.b64decode(raw)
+            try:  # boleh base64 biasa atau base64 dari isi yang dikompres zlib
+                data = zlib.decompress(data)
+            except zlib.error:
+                pass
+            content = data.decode("utf-8", "replace")
         except Exception as e:  # noqa: BLE001
             app.logger.error("YTDLP_COOKIES_B64 tidak valid, diabaikan: %s", e)
+    if content and "\n" not in content and "\\n" in content:
+        content = content.replace("\\n", "\n")  # izinkan isi satu baris dengan \n
     if content:
         import tempfile
         if not content.lstrip().startswith("# Netscape"):
