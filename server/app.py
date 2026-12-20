@@ -407,6 +407,167 @@ def api_charts():
         return jsonify(error=str(e), items=[]), 502
 
 
+# ---------- lirik (tersinkron dengan waktu lagu) ----------
+LRCLIB = "https://lrclib.net/api"
+LRC_TS = re.compile(r"\[(\d+):(\d+(?:[.:]\d+)?)\]")
+_NOISE = re.compile(r"\s*[\(\[][^\)\]]*(official|video|audio|lyric|lirik|visualizer|mv|hd|4k|remaster|live)[^\)\]]*[\)\]]", re.I)
+
+
+def clean_title(t):
+    t = _NOISE.sub("", t or "")
+    return re.sub(r"\s+", " ", t).strip(" -|")
+
+
+def parse_lrc(text):
+    """Ubah teks LRC ('[mm:ss.xx] kata') menjadi [{t: detik, text}]; baris kosong = bagian instrumental."""
+    out = []
+    for raw in (text or "").splitlines():
+        stamps = LRC_TS.findall(raw)
+        if not stamps:
+            continue
+        body = re.sub(r"\[[^\]]*\]|<\d+:\d+(?:[.:]\d+)?>", "", raw).strip()
+        for mm, ss in stamps:
+            out.append({"t": round(int(mm) * 60 + float(ss.replace(":", ".")), 2), "text": body})
+    out.sort(key=lambda x: x["t"])
+    clean = []
+    for ln in out:  # gabungkan baris kosong berurutan
+        if not ln["text"] and clean and not clean[-1]["text"]:
+            continue
+        clean.append(ln)
+    while clean and not clean[-1]["text"]:  # buang jeda kosong di akhir lagu
+        clean.pop()
+    return clean
+
+
+def plain_lines(text):
+    return [{"text": x.strip()} for x in (text or "").splitlines()]
+
+
+def _lrclib_pick(items, duration):
+    best = None
+    for it in items or []:
+        if not (it.get("syncedLyrics") or it.get("plainLyrics")):
+            continue
+        gap = abs((it.get("duration") or 0) - duration) if duration else 0
+        if duration and gap > 6:
+            continue
+        score = (0 if it.get("syncedLyrics") else 1, gap)
+        if best is None or score < best[0]:
+            best = (score, it)
+    return best[1] if best else None
+
+
+def lyrics_from_lrclib(title, artist, duration):
+    hdr = {"User-Agent": "SanMusic/1.0 (lyrics lookup)"}
+    first_artist = re.split(r",|&| feat\.? | ft\.? ", artist or "", flags=re.I)[0].strip()
+    hit = None
+    for art in dict.fromkeys([artist, first_artist]):
+        if not art:
+            continue
+        params = {"track_name": title, "artist_name": art}
+        if duration:
+            params["duration"] = int(duration)
+        r = requests.get(f"{LRCLIB}/get", params=params, headers=hdr, timeout=8)
+        if r.status_code == 200:
+            hit = r.json()
+            break
+    if not hit:
+        queries = [{"track_name": title, "artist_name": first_artist},
+                   {"q": f"{title} {first_artist}".strip()}]
+        for params in queries:
+            r = requests.get(f"{LRCLIB}/search", params=params, headers=hdr, timeout=8)
+            if r.status_code == 200:
+                hit = _lrclib_pick(r.json(), duration)
+                if hit:
+                    break
+    if not hit:
+        return None
+    if hit.get("instrumental"):
+        return {"found": True, "instrumental": True, "synced": False, "lines": [], "source": "lrclib"}
+    if hit.get("syncedLyrics"):
+        lines = parse_lrc(hit["syncedLyrics"])
+        if lines:
+            return {"found": True, "synced": True, "lines": lines, "source": "lrclib"}
+    if hit.get("plainLyrics"):
+        return {"found": True, "synced": False, "lines": plain_lines(hit["plainLyrics"]), "source": "lrclib"}
+    return None
+
+
+def lyrics_from_ytmusic(video_id):
+    wp = ytm.get_watch_playlist(video_id)
+    browse = wp.get("lyrics")
+    if not browse:
+        return None
+    res = ytm.get_lyrics(browse, timestamps=True)
+    if not res:
+        return None
+    data = res.get("lyrics") if isinstance(res, dict) else getattr(res, "lyrics", None)
+    has_ts = res.get("hasTimestamps") if isinstance(res, dict) else getattr(res, "hasTimestamps", False)
+    if has_ts and isinstance(data, list):
+        lines = []
+        for ln in data:
+            text = (ln.get("text") if isinstance(ln, dict) else getattr(ln, "text", "")) or ""
+            start = (ln.get("start_time") if isinstance(ln, dict) else getattr(ln, "start_time", 0)) or 0
+            lines.append({"t": round(start / 1000.0, 2), "text": text.strip()})
+        if lines:
+            return {"found": True, "synced": True, "lines": lines, "source": "ytmusic"}
+    if isinstance(data, str) and data.strip():
+        return {"found": True, "synced": False, "lines": plain_lines(data), "source": "ytmusic"}
+    return None
+
+
+def get_lyrics(video_id, title, artist, duration):
+    key = f"l:{video_id}:{title.lower()}:{artist.lower()}"
+    hit = cache_get(key)
+    if hit is not None:
+        return hit
+    result, failed = None, False
+    for fn in (lambda: lyrics_from_lrclib(clean_title(title), artist, duration),
+               lambda: lyrics_from_ytmusic(video_id) if VIDEO_ID_RE.match(video_id or "") else None):
+        try:
+            result = fn()
+        except Exception as e:  # noqa: BLE001
+            failed = True
+            app.logger.warning("lirik gagal: %s", e)
+            continue
+        if result and result.get("synced"):
+            break
+        if result:  # lirik biasa: tetap coba sumber lain untuk versi tersinkron
+            plain = result
+            try:
+                alt = lyrics_from_ytmusic(video_id) if result["source"] == "lrclib" and VIDEO_ID_RE.match(video_id or "") else None
+            except Exception:  # noqa: BLE001
+                alt = None
+            if alt and alt.get("synced"):
+                result = alt
+            else:
+                result = plain
+            break
+    if not result:
+        result = {"found": False, "synced": False, "lines": []}
+        cache_set(key, result, 60 if failed else 600)
+    else:
+        cache_set(key, result, 6 * 3600)
+    return result
+
+
+@app.route("/api/lyrics")
+def api_lyrics():
+    vid = (request.args.get("id") or "").strip()
+    title = (request.args.get("title") or "").strip()[:200]
+    artist = (request.args.get("artist") or "").strip()[:200]
+    try:
+        duration = int(float(request.args.get("duration") or 0))
+    except ValueError:
+        duration = 0
+    if not title and not vid:
+        return jsonify(found=False, synced=False, lines=[])
+    try:
+        return jsonify(get_lyrics(vid, title, artist, duration))
+    except Exception as e:  # noqa: BLE001
+        return jsonify(error=str(e), found=False, synced=False, lines=[]), 502
+
+
 def open_upstream(info, rng):
     headers = dict(info["headers"])
     headers["Range"] = rng or "bytes=0-"

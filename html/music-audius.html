@@ -6,49 +6,84 @@
 <meta name="claude:search" content="Aplikasi pemutar musik mobile bergaya YouTube Music dengan tema coklat tua dan orange. Ada tab Beranda, Cari, dan Koleksi, mini player, layar pemutar penuh dengan progress dan tombol putar, serta pencarian lagu. Juga dikenal sebagai klon music streaming app.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="music-api-base" content="">
-<link rel="stylesheet" href="music-audius.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&display=swap">
+<link rel="stylesheet" href="music-audius.css?v=27">
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+<symbol id="i-rotate-ccw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></symbol>
+<symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></symbol>
+<symbol id="i-smile" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01"/><path d="M15 9h.01"/></symbol>
+<symbol id="i-shuffle" viewBox="0 0 24 24"><path d="m18 14 4 4-4 4"/><path d="m18 2 4 4-4 4"/><path d="M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22"/><path d="M2 6h1.972a4 4 0 0 1 3.6 2.2"/><path d="M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+<symbol id="i-skip-back" viewBox="0 0 24 24"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" x2="5" y1="19" y2="5"/></symbol>
+<symbol id="i-skip-forward" viewBox="0 0 24 24"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" x2="19" y1="5" y2="19"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></symbol>
+<symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+<symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+<symbol id="i-arrow-up-left" viewBox="0 0 24 24"><path d="M7 17V7h10"/><path d="M17 17 7 7"/></symbol>
+<symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></symbol>
+<symbol id="i-music-2" viewBox="0 0 24 24"><circle cx="8" cy="18" r="4"/><path d="M12 18V2l7 4"/></symbol>
+<symbol id="i-video" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><polygon points="10 9 15 12 10 15 10 9"/></symbol>
+<symbol id="i-share" viewBox="0 0 24 24"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/></symbol>
+<symbol id="i-heart" viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></symbol>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+<symbol id="i-library" viewBox="0 0 24 24"><path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/></symbol>
+<symbol id="i-lyrics" viewBox="0 0 24 24"><path d="M21 6H3"/><path d="M15 12H3"/><path d="M18 18H3"/></symbol>
+<symbol id="i-list-plus" viewBox="0 0 24 24"><path d="M11 12H3"/><path d="M16 6H3"/><path d="M16 18H3"/><path d="M18 9v6"/><path d="M21 12h-6"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+<symbol id="i-pencil" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/></symbol>
+<symbol id="i-repeat" viewBox="0 0 24 24"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></symbol>
+<symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.6" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-radio" viewBox="0 0 24 24"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.1 19.1 19"/></symbol>
+<symbol id="i-disc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="2"/></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></symbol>
+</defs></svg>
 <div class="app" id="app">
 
 <!-- BERANDA -->
 <section class="screen on" id="s-home">
-  <div class="top"><h1>Beranda</h1><div class="ic"><button class="ibtn" id="homeReset" aria-label="Kembali ke Beranda" title="Kembali ke Beranda">⟲</button><button class="ibtn friend-trigger" aria-label="Teman" title="Teman">☺</button></div></div>
+  <div class="top"><h1>Beranda</h1><div class="ic"><button class="ibtn" id="homeReset" aria-label="Kembali ke Beranda" title="Kembali ke Beranda"><svg class="i" aria-hidden="true"><use href="#i-rotate-ccw"/></svg></button><button class="ibtn friend-trigger" aria-label="Teman" title="Teman"><svg class="i" aria-hidden="true"><use href="#i-smile"/></svg></button></div></div>
   <div class="chips" id="moods"></div>
   <div class="chips" id="genres" style="padding-top:0"></div>
   <div id="filterView"></div>
   <div id="forYou"></div>
-  <div class="sec"><h2>Tangga lagu Indonesia</h2><button class="arrow" type="button" data-section="chartId" aria-label="Lihat semua Tangga lagu Indonesia">›</button></div>
+  <div class="sec"><h2>Tangga lagu Indonesia</h2><button class="arrow" type="button" data-section="chartId" aria-label="Lihat semua Tangga lagu Indonesia"><svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></button></div>
   <div class="hscroll" id="chartId"><div clampty" style="padding:10px 18px">Memuat...</div></div>
-  <div class="sec"><h2>Hits dunia</h2><button class="arrow" type="button" data-section="chartUs" aria-label="Lihat semua Hits dunia">›</button></div>
+  <div class="sec"><h2>Hits dunia</h2><button class="arrow" type="button" data-section="chartUs" aria-label="Lihat semua Hits dunia"><svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></button></div>
   <div class="hscroll" id="chartUs"><div class="empty" style="padding:10px 18px">Memuat...</div></div>
-  <div class="sec"><h2>Speed dial</h2><button class="arrow" type="button" data-section="speed" aria-label="Lihat semua Speed dial">›</button></div>
+  <div class="sec"><h2>Speed dial</h2><button class="arrow" type="button" data-section="speed" aria-label="Lihat semua Speed dial"><svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></button></div>
   <div class="grid3" id="speed"></div>
-  <div class="sec"><h2>Mix lagu</h2><button class="arrow" type="button" data-section="mix" aria-label="Lihat semua Mix lagu">›</button></div>
+  <div class="sec"><h2>Mix lagu</h2><button class="arrow" type="button" data-section="mix" aria-label="Lihat semua Mix lagu"><svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></button></div>
   <div id="mix"></div>
-  <div class="sec"><h2>Populer sekarang</h2><button class="arrow" type="button" data-section="plist" aria-label="Lihat semua Populer sekarang">›</button></div>
+  <div class="sec"><h2>Populer sekarang</h2><button class="arrow" type="button" data-section="plist" aria-label="Lihat semua Populer sekarang"><svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></button></div>
   <div class="hscroll" id="plist"></div>
-  <div class="sec"><h2>Trending</h2><button class="arrow" type="button" data-section="trend" aria-label="Lihat semua Trending">›</button></div>
+  <div class="sec"><h2>Trending</h2><button class="arrow" type="button" data-section="trend" aria-label="Lihat semua Trending"><svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></button></div>
   <div id="trend"></div>
-  <div class="sec" id="albH"><h2>Album populer</h2><button class="arrow" type="button" data-section="albums" aria-label="Lihat semua Album populer">›</button></div>
+  <div class="sec" id="albH"><h2>Album populer</h2><button class="arrow" type="button" data-section="albums" aria-label="Lihat semua Album populer"><svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></button></div>
   <div class="hscroll" id="albums"></div>
-  <div class="sec"><h2>Pilihan minggu ini</h2><button class="arrow" type="button" data-section="gym" aria-label="Lihat semua Pilihan minggu ini">›</button></div>
+  <div class="sec"><h2>Pilihan minggu ini</h2><button class="arrow" type="button" data-section="gym" aria-label="Lihat semua Pilihan minggu ini"><svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></button></div>
   <div class="hscroll" id="gym"></div>
-  <div class="sec"><h2>Lagi naik daun</h2><button class="arrow" type="button" data-section="run" aria-label="Lihat semua Lagi naik daun">›</button></div>
+  <div class="sec"><h2>Lagi naik daun</h2><button class="arrow" type="button" data-section="run" aria-label="Lihat semua Lagi naik daun"><svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></button></div>
   <div class="hscroll" id="run"></div>
   <p class="empty" style="padding:10px">Sumber: YouTube. Video diputar melalui pemutar resmi; iklan mengikuti YouTube.</p>
-  <button class="fab" id="shuffle" aria-label="Acak" style="position:fixed;position:absolute">⤨</button>
+  <button class="fab" id="shuffle" aria-label="Acak"><svg class="i" aria-hidden="true"><use href="#i-shuffle"/></svg></button>
 </section>
 
 <!-- CARI -->
 <section class="screen" id="s-search">
-  <label class="search"><span id="sBack" style="color:var(--acc2);cursor:pointer">⌕</span><input id="q" placeholder="Cari lagu, artis, podcast" autocomplete="off"><button id="qx" class="ibtn" style="display:none;width:32px;height:32px" aria-label="Hapus">✕</button></label>
+  <label class="search"><span id="sBack" style="color:var(--acc2);cursor:pointer"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg></span><input id="q" placeholder="Cari lagu, artis, podcast" autocomplete="off"><button id="qx" class="ibtn" style="display:none;width:32px;height:32px" aria-label="Hapus"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></label>
   <div id="sBody"></div>
 </section>
 
 <!-- KOLEKSI -->
 <section class="screen" id="s-lib">
-  <div class="top"><h1>Koleksi</h1><div class="ic"><button class="ibtn">⟲</button><button class="ibtn friend-trigger" aria-label="Teman" title="Teman">☺</button></div></div>
+  <div class="top"><h1>Koleksi</h1><div class="ic"><button class="ibtn" aria-label="Muat ulang"><svg class="i" aria-hidden="true"><use href="#i-rotate-ccw"/></svg></button><button class="ibtn friend-trigger" aria-label="Teman" title="Teman"><svg class="i" aria-hidden="true"><use href="#i-smile"/></svg></button></div></div>
   <div class="vgrid" id="libGrid"></div>
   <div id="libDetail"></div>
 </section>
@@ -57,39 +92,43 @@
 <section class="friends-view" id="friendsView" aria-label="Halaman Teman"></section>
 <!-- MINI PLAYER -->
 <div class="mini" id="mini" role="button" tabindex="0"><div class="cv" id="mCv"></div><div class="t"><b id="mT"></b><small id="mA"></small></div>
-  <button class="mb" id="mPrev" aria-label="Sebelumnya">⏮</button><button class="mb" id="mPlay" aria-label="Putar atau jeda">▶</button><button class="mb" id="mNext" aria-label="Berikutnya">⏭</button></div>
+  <button class="mb" id="mPrev" aria-label="Sebelumnya"><svg class="i f" aria-hidden="true"><use href="#i-skip-back"/></svg></button><button class="mb" id="mPlay" aria-label="Putar atau jeda"><svg class="i f" aria-hidden="true"><use href="#i-play"/></svg></button><button class="mb" id="mNext" aria-label="Berikutnya"><svg class="i f" aria-hidden="true"><use href="#i-skip-forward"/></svg></button></div>
 
 <nav class="nav" data-active="home">
-  <button data-go="home" class="on" aria-current="page" aria-controls="s-home"><i>⌂</i>Beranda</button>
-  <button data-go="search" aria-controls="s-search"><i>⌕</i>Cari</button>
-  <button data-go="lib" aria-controls="s-lib"><i>▤</i>Koleksi</button>
+  <button data-go="home" class="on" aria-current="page" aria-controls="s-home"><i><svg class="i" aria-hidden="true"><use href="#i-home"/></svg></i>Beranda</button>
+  <button data-go="search" aria-controls="s-search"><i><svg class="i" aria-hidden="true"><use href="#i-search"/></svg></i>Cari</button>
+  <button data-go="lib" aria-controls="s-lib"><i><svg class="i" aria-hidden="true"><use href="#i-library"/></svg></i>Koleksi</button>
 </nav>
 
 <!-- FULL PLAYER -->
 <div class="player" id="player">
-  <div class="ptop"><button class="ibtn" id="pClose" style="background:var(--surf)" aria-label="Tutup">⌄</button>
-    <div class="tog"><button id="coverMode" class="active" aria-label="Cover" title="Cover: jeda video" aria-pressed="true">♫</button><button id="videoMode" aria-label="Video" title="Video YouTube" aria-pressed="false">▷</button></div>
+  <div class="ptop"><button class="ibtn" id="pClose" style="background:var(--surf)" aria-label="Tutup"><svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+    <div class="tog"><button id="coverMode" class="active" aria-label="Cover" title="Cover: jeda video" aria-pressed="true"><svg class="i" aria-hidden="true"><use href="#i-music"/></svg></button><button id="videoMode" aria-label="Video" title="Video YouTube" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-video"/></svg></button></div>
   </div>
   <div class="art" id="art"></div>
   <div id="ytWrap" style="display:none;width:100%;aspect-ratio:16/9;border-radius:22px;overflow:hidden;background:#000"><div id="ytp" style="width:100%;height:100%"></div></div>
   <div class="info"><div><h3 id="pT"></h3><p id="pA"></p></div>
-    <div class="pill"><button id="share" aria-label="Bagikan">⇪</button><button id="like" aria-label="Suka">♡</button></div></div>
-  <div class="prog"><div class="track" id="track"><b id="fill"></b></div><div class="times"><span id="cur">0:00</span><span id="dur">3:53</span></div></div>
-  <div class="ctl"><button class="side" id="pPrev" aria-label="Sebelumnya">⏮</button><button class="main" id="pPlay"><span id="pIc">▶</span><span id="pTx">Putar</span></button><button class="side" id="pNext" aria-label="Berikutnya">⏭</button></div>
-  <div class="tools"><button>≣</button><button>☾</button><button id="shufB" aria-label="Acak">⤨</button><button>✎</button><button id="repB" aria-label="Ulang">↻</button><button id="moreB" aria-label="Lainnya">⋮</button></div>
+    <div class="pill"><button id="share" aria-label="Bagikan"><svg class="i" aria-hidden="true"><use href="#i-share"/></svg></button><button id="like" aria-label="Suka"><svg class="i" aria-hidden="true"><use href="#i-heart"/></svg></button></div></div>
+  <div class="prog"><div class="track" id="track" role="slider" tabindex="0" aria-label="Posisi lagu" aria-valuemin="0" aria-valuemax="233" aria-valuenow="0"><b id="fill"></b></div><div class="times"><span id="cur">0:00</span><span id="dur">3:53</span></div></div>
+  <div class="ctl"><button class="side" id="pPrev" aria-label="Sebelumnya"><svg class="i f" aria-hidden="true"><use href="#i-skip-back"/></svg></button><button class="main" id="pPlay"><span id="pIc"><svg class="i f" aria-hidden="true"><use href="#i-play"/></svg></span><span id="pTx">Putar</span></button><button class="side" id="pNext" aria-label="Berikutnya"><svg class="i f" aria-hidden="true"><use href="#i-skip-forward"/></svg></button></div>
+  <div class="tools"><button id="lyrBtn" aria-label="Lirik" aria-expanded="false" aria-controls="lyr"><svg class="i" aria-hidden="true"><use href="#i-lyrics"/></svg></button><button aria-label="Mode malam"><svg class="i" aria-hidden="true"><use href="#i-moon"/></svg></button><button id="shufB" aria-label="Acak"><svg class="i" aria-hidden="true"><use href="#i-shuffle"/></svg></button><button aria-label="Ubah"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg></button><button id="repB" aria-label="Ulang"><svg class="i" aria-hidden="true"><use href="#i-repeat"/></svg></button><button id="moreB" aria-label="Lainnya"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="lyr" id="lyr" role="dialog" aria-label="Lirik lagu" aria-hidden="true">
+    <div class="lyr-grip" id="lyrGrip" role="button" tabindex="0" aria-label="Tutup lirik"><i></i></div>
+    <div class="lyr-view"><div class="lyr-body" id="lyrBody"></div><div class="lyr-fade t"></div><div class="lyr-fade b"></div></div>
+  </div>
 </div>
 
 <div class="scrim" id="scrim"></div>
 <div class="sheet" id="sheet">
   <div style="display:flex;gap:12px;align-items:center"><div class="cv sm" id="shCv"></div><div><b id="shT" style="font-weight:500"></b><br><small id="shA" style="color:var(--mut)"></small></div></div>
   <div class="vol">Volume<input type="range" id="vol" min="0" max="100" value="100"><div style="text-align:right;font-size:13px;color:var(--acc2)" id="volV">100%</div></div>
-  <div class="acts"><button data-t="Radio dimulai">◉<br>Mulai radio</button><button data-t="Ditambahkan ke playlist">≣<br>Tambah ke pl...</button><button data-t="Tautan disalin">⇪<br>Bagikan</button></div>
-  <div class="item" data-t="Membuka halaman artis"><span>☺</span><span id="shA2"></span></div>
-  <div class="item" data-t="Membuka album" style="border-radius:4px 4px 16px 16px"><span>◍</span><span>Lihat album</span></div>
+  <div class="acts"><button data-t="Radio dimulai"><svg class="i" aria-hidden="true"><use href="#i-radio"/></svg><span>Mulai radio</span></button><button data-t="Ditambahkan ke playlist"><svg class="i" aria-hidden="true"><use href="#i-list-plus"/></svg><span>Tambah ke pl...</span></button><button data-t="Tautan disalin"><svg class="i" aria-hidden="true"><use href="#i-share"/></svg><span>Bagikan</span></button></div>
+  <div class="item" data-t="Membuka halaman artis"><span><svg class="i" aria-hidden="true"><use href="#i-smile"/></svg></span><span id="shA2"></span></div>
+  <div class="item" data-t="Membuka album" style="border-radius:4px 4px 16px 16px"><span><svg class="i" aria-hidden="true"><use href="#i-disc"/></svg></span><span>Lihat album</span></div>
 </div>
 <div class="toast" id="toast"></div>
 </div>
 
-<script src="music-audius.js?v=22"></script>
+<script src="music-audius.js?v=27"></script>
 </body>
 </html>

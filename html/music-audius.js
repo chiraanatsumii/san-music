@@ -1,4 +1,5 @@
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const icon=(n,f)=>`<svg class="i${f?" f":""}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const ART=[],IDS=[],DUR=[],SRC=[];
 /* =====================================================================
    ENTRY POINT SERVER MUSIK (Python / YouTube Music)
@@ -28,7 +29,7 @@ const cov=(i,cls="sm")=>`<div class="cv ${cls}" ${cover(i)}>${ini(S[i%S.length][
 $("#moods").innerHTML=["Senang","Bersantai","Sedih","Mengisi energi","Olahraga"].map(m=>`<span class="chip">${m}</span>`).join("");
 const sd=["Yang Terdalam","Jangan Paksa...","galau inggris","Kompilasi Lagu","Sesi Potret","lagu tenang","What If I Call","Rahasia Hati"];
 $("#speed").innerHTML=sd.map((n,i)=>`<div class="card" data-p="${i}"><div class="cv" ${cover(i)}>${ini(n)}</div><p>${n}</p></div>`).join("");
-const row=i=>{const s=S[i];return `<div class="row" data-p="${i}">${cov(i)}<div class="t"><p>${s[0]}</p><small>${s[1]}${s[2]==="@yt"?" • YouTube":s[2]?" • "+s[2]+" pemutaran":" • Pratinjau 30 detik"}</small></div><span class="dots">⋮</span></div>`};
+const row=i=>{const s=S[i];return `<div class="row" data-p="${i}">${cov(i)}<div class="t"><p>${s[0]}</p><small>${s[1]}${s[2]==="@yt"?" • YouTube":s[2]?" • "+s[2]+" pemutaran":" • Pratinjau 30 detik"}</small></div><span class="dots">${icon("more")}</span></div>`};
 $("#mix").innerHTML=[1,2,3,4,5,6].map(row).join("");
 const pl=["OBAT NGANTUK","Favorite Indo","indo music","galau inggris","santai","Best of Lagu"];
 $("#plist").innerHTML=pl.map((n,i)=>`<div class="card" data-p="${i+3}"><div class="cv" ${cover(i+3)}>${ini(n)}</div><p>${n}</p><small>Komunitas • ${i+2},${i} jt</small></div>`).join("");
@@ -48,15 +49,20 @@ function load(i){
   $("#shCv").outerHTML=`<div class="cv sm" id="shCv" ${cover(idx)}>${ini(s[0])}</div>`;
   $("#shT").textContent=s[0];$("#shA").textContent=s[1];$("#shA2").innerHTML=`Lihat artis<br><small style="color:var(--mut)">${s[1]}</small>`;
   updateLikeButton();draw();
+  if(lyrOpen)loadLyrics();
 }
 function updateLikeButton(){
-  $("#like").textContent=liked?"♥":"♡";
+  $("#like").innerHTML=icon("heart",liked);
   $("#like").classList.toggle("liked",liked);
   $("#like").setAttribute("aria-label",liked?"Hapus dari Disukai":"Suka");
 }
 function draw(){
   $("#fill").style.width=(pos/total*100)+"%";$("#cur").textContent=fmt(pos);$("#dur").textContent=fmt(total);
-  const ic=playing?"⏸":"▶";$("#mPlay").textContent=ic;$("#pIc").textContent=ic;$("#pTx").textContent=playing?"Jeda":"Putar";
+  /* lingkaran berputar di tombol play selama notifikasi "disiapkan" tampil */
+  const busy=playing&&held,state=busy?"busy":playing?"pause":"play";
+  if(draw.p!==state){draw.p=state;const ic=busy?'<svg class="i spin" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" opacity=".25"/><path class="arc" d="M21 12a9 9 0 0 0-9-9"/></svg>':icon(playing?"pause":"play",1);$("#mPlay").innerHTML=ic;$("#pIc").innerHTML=ic}
+  $("#pTx").textContent=playing?"Jeda":"Putar";
+  $("#track").setAttribute("aria-valuemax",String(Math.round(total)));$("#track").setAttribute("aria-valuenow",String(Math.round(pos)));
   $("#pPlay").classList.toggle("pl",playing);
 }
 function updateModeButtons(){
@@ -107,8 +113,39 @@ $("#mPrev").onclick=e=>{e.stopPropagation();play(idx-1)};$("#mNext").onclick=e=>
 $("#pPrev").onclick=()=>play(idx-1);$("#pNext").onclick=()=>play(idx+1);
 $("#mini").onclick=()=>$("#player").classList.add("open");
 $("#mini").onkeydown=e=>{if(e.key==="Enter")$("#player").classList.add("open")};
-$("#pClose").onclick=()=>$("#player").classList.remove("open");
-$("#track").onclick=e=>{const r=e.currentTarget.getBoundingClientRect();pos=Math.round((e.clientX-r.left)/r.width*total);if(yt(idx))au.currentTime=pos;draw()};
+$("#pClose").onclick=()=>{closeLyrics();$("#player").classList.remove("open")};
+/* slider lagu: bisa digeser (drag) maupun diketuk */
+const trackEl=$("#track");let scrubbing=false,scrubId=null;
+const posFromX=x=>{const r=trackEl.getBoundingClientRect();return Math.max(0,Math.min(total,(x-r.left)/r.width*total))};
+function seekTo(t){
+  pos=Math.floor(t);
+  if(yt(idx)){
+    if(au.readyState>0)au.currentTime=t;
+    else au.addEventListener("loadedmetadata",()=>{au.currentTime=t},{once:true});
+  }
+  draw();
+}
+trackEl.addEventListener("pointerdown",e=>{
+  if(scrubbing||(e.pointerType==="mouse"&&e.button!==0))return;
+  scrubbing=true;scrubId=e.pointerId;trackEl.setPointerCapture(e.pointerId);trackEl.classList.add("scrub");
+  pos=posFromX(e.clientX);draw();e.preventDefault();
+});
+trackEl.addEventListener("pointermove",e=>{
+  if(!scrubbing||e.pointerId!==scrubId)return;
+  pos=posFromX(e.clientX);draw();
+});
+function endScrub(e,commit){
+  if(!scrubbing||e.pointerId!==scrubId)return;
+  scrubbing=false;scrubId=null;trackEl.classList.remove("scrub");
+  if(commit)seekTo(posFromX(e.clientX));
+  else{pos=Math.floor(au.currentTime||0);draw()}
+}
+trackEl.addEventListener("pointerup",e=>endScrub(e,true));
+trackEl.addEventListener("pointercancel",e=>endScrub(e,false));
+trackEl.addEventListener("keydown",e=>{
+  const step=e.key==="ArrowRight"||e.key==="ArrowUp"?5:e.key==="ArrowLeft"||e.key==="ArrowDown"?-5:0;
+  if(!step)return;e.preventDefault();seekTo(Math.max(0,Math.min(total,pos+step)));
+});
 $("#like").onclick=()=>{
   const key=trackKey(idx);
   if(liked){
@@ -175,6 +212,111 @@ function restoreLikedTrack(track){
   SRC.push(safeUrl(track.source||""));
   return S.length-1;
 }
+
+/* ===== LIRIK (papan dari bawah, mengikuti alur lagu) ===== */
+const lyrEl=$("#lyr"),lyrBody=$("#lyrBody"),lyrBtn=$("#lyrBtn"),lyrGrip=$("#lyrGrip"),LYR_ANCHOR=36,LYR_CACHE=new Map();
+/* Penundaan lirik (detik). Baris menyala setelah waktu di file lirik + nilai ini.
+   Naikkan jika baris putih masih mendahului suara, turunkan jika terlambat. */
+const LYR_DELAY=0.45;
+let lyrOpen=false,lyrData=null,lyrKey="",lyrItems=[],lyrEls=[],lyrIdx=-2,lyrHold=0,lyrRaf=0,lyrResync=false;
+function placeLyrics(){
+  /* papan mulai tepat di bawah tombol putar/jeda, tidak menutupi cover maupun kontrol */
+  const p=$("#player").getBoundingClientRect(),c=$(".ctl").getBoundingClientRect();
+  lyrEl.style.top=Math.max(0,c.bottom-p.top+14)+"px";
+}
+function lyrTime(){return scrubbing?pos:(yt(idx)&&au.getAttribute("src")?au.currentTime:pos)}
+function openLyrics(){
+  placeLyrics();lyrOpen=true;lyrEl.classList.add("open");lyrEl.setAttribute("aria-hidden","false");lyrBtn.setAttribute("aria-expanded","true");
+  if(lyrKey!==trackKey(idx))loadLyrics();else syncLyrics(true);
+  cancelAnimationFrame(lyrRaf);lyrRaf=requestAnimationFrame(lyrLoop);
+}
+function closeLyrics(){
+  lyrOpen=false;cancelAnimationFrame(lyrRaf);
+  lyrEl.classList.remove("open");lyrEl.setAttribute("aria-hidden","true");lyrBtn.setAttribute("aria-expanded","false");
+}
+function lyrLoop(){if(!lyrOpen)return;syncLyrics();lyrRaf=requestAnimationFrame(lyrLoop)}
+async function loadLyrics(){
+  const i=idx,key=trackKey(i);lyrKey=key;lyrData=null;lyrItems=[];lyrEls=[];lyrIdx=-2;
+  lyrBody.innerHTML='<p class="lyr-msg">Memuat lirik...</p>';
+  let data=LYR_CACHE.get(key);
+  if(!data){
+    try{
+      const q=new URLSearchParams({id:String(SRC[i]||"").replace(/^yt:/,""),title:dec(S[i][0]),artist:dec(S[i][1]),duration:Math.round(DUR[i]||au.duration||0)});
+      const r=await fetch(`${APIBASE}/api/lyrics?${q}`);
+      if(!r.ok)throw new Error("server "+r.status);
+      data=await r.json();LYR_CACHE.set(key,data);
+    }catch(error){
+      if(lyrKey!==key)return;
+      lyrKey="";lyrBody.innerHTML='<p class="lyr-msg">Lirik gagal dimuat. Tutup lalu buka lagi untuk mencoba ulang.</p>';return;
+    }
+  }
+  if(lyrKey!==key)return;
+  lyrData=data;renderLyrics();
+}
+function renderLyrics(){
+  const d=lyrData,lines=(d&&d.lines)||[];
+  lyrItems=[];lyrEls=[];lyrIdx=-2;
+  if(!lines.length){
+    lyrBody.innerHTML=`<p class="lyr-msg">${d&&d.instrumental?"Lagu ini instrumental.":"Lirik belum tersedia untuk lagu ini."}</p>`;return;
+  }
+  const notes=`<div class="ll notes" role="img" aria-label="Bagian instrumental">${icon("music-2")}${icon("music-2")}${icon("music-2")}</div>`;
+  let html="";
+  if(d.synced){
+    lyrItems=lines.map(l=>({t:Number(l.t)||0,text:String(l.text||"").trim()}));
+    if(lyrItems[0].text&&lyrItems[0].t>0.5)lyrItems.unshift({t:0,text:""});
+    html=lyrItems.map((l,k)=>l.text?`<p class="ll" data-k="${k}">"${esc(l.text)}"</p>`:notes.replace('class="ll notes"',`class="ll notes" data-k="${k}"`)).join("");
+  }else{
+    html='<p class="lyr-note">Lirik ini belum punya waktu per baris, jadi tidak bergerak otomatis.</p>'+
+      lines.map(l=>String(l.text||"").trim()?`<p class="ll plain">"${esc(String(l.text).trim())}"</p>`:'<div class="lyr-gap"></div>').join("");
+  }
+  lyrBody.innerHTML=html+'<div class="lyr-pad"></div>';
+  lyrEls=[...lyrBody.querySelectorAll(".ll[data-k]")];
+  lyrBody.scrollTop=0;lyrHold=0;
+  syncLyrics(true);
+}
+function syncLyrics(force){
+  if(!lyrData||!lyrData.synced||!lyrItems.length)return;
+  const t=lyrTime()-LYR_DELAY;
+  let k=-1;
+  for(let n=0;n<lyrItems.length;n++){if(lyrItems[n].t<=t)k=n;else break}
+  if(k!==lyrIdx||force){
+    if(lyrEls[lyrIdx])lyrEls[lyrIdx].classList.remove("on");
+    if(lyrEls[k])lyrEls[k].classList.add("on");
+    lyrIdx=k;lyrResync=true;
+  }
+  if(lyrResync&&performance.now()>=lyrHold){
+    lyrResync=false;
+    const el=lyrEls[Math.max(k,0)];
+    if(el)lyrBody.scrollTo({top:Math.max(0,el.offsetTop-LYR_ANCHOR),behavior:force?"auto":"smooth"});
+  }
+}
+/* geser manual: pause ikut-otomatis sebentar, lalu kembali ke baris yang sedang dinyanyikan */
+lyrBody.addEventListener("touchstart",()=>{lyrHold=Infinity;lyrResync=true},{passive:true});
+["touchend","touchcancel"].forEach(ev=>lyrBody.addEventListener(ev,()=>{lyrHold=performance.now()+3500},{passive:true}));
+lyrBody.addEventListener("wheel",()=>{lyrHold=performance.now()+3500;lyrResync=true},{passive:true});
+lyrBtn.onclick=()=>lyrOpen?closeLyrics():openLyrics();
+/* gagang putih: geser ke bawah (atau ketuk) untuk menutup */
+let lyrDrag=null;
+lyrGrip.addEventListener("pointerdown",e=>{
+  if(lyrDrag)return;
+  lyrDrag={id:e.pointerId,y:e.clientY,dy:0,t:performance.now()};
+  lyrGrip.setPointerCapture(e.pointerId);lyrEl.classList.add("drag");
+});
+lyrGrip.addEventListener("pointermove",e=>{
+  if(!lyrDrag||e.pointerId!==lyrDrag.id)return;
+  lyrDrag.dy=Math.max(0,e.clientY-lyrDrag.y);
+  lyrEl.style.transform=`translateY(${lyrDrag.dy}px)`;
+});
+function endLyrDrag(e,cancelled){
+  if(!lyrDrag||e.pointerId!==lyrDrag.id)return;
+  const {dy,t}=lyrDrag,speed=dy/Math.max(1,performance.now()-t);
+  lyrDrag=null;lyrEl.classList.remove("drag");lyrEl.style.transform="";
+  if(!cancelled&&(dy<6||dy>lyrEl.offsetHeight*0.25||speed>0.6))closeLyrics();
+}
+lyrGrip.addEventListener("pointerup",e=>endLyrDrag(e,false));
+lyrGrip.addEventListener("pointercancel",e=>endLyrDrag(e,true));
+lyrGrip.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "||e.key==="Escape"){e.preventDefault();closeLyrics()}});
+addEventListener("resize",()=>{if(lyrOpen)placeLyrics()});
 document.addEventListener("click",e=>{const c=e.target.closest("[data-p]");if(c)play(+c.dataset.p)});
 $("#shuffle").onclick=()=>play(Math.random()*S.length|0);
 $$(".chip").forEach(c=>c.onclick=()=>{c.parentNode.querySelectorAll(".chip").forEach(x=>x.classList.remove("sel"));c.classList.add("sel")});
@@ -185,6 +327,7 @@ function go(n){
   if(n==="home"){
     $("#albumView").classList.remove("on");
     $("#s-lib").classList.remove("detail");
+    closeLyrics();
     $("#player").classList.remove("open");
     $("#sheet").classList.remove("open");
     $("#scrim").classList.remove("on");
@@ -215,7 +358,7 @@ function openSection(sourceId,title){
   back.className="ibtn";
   back.type="button";
   back.setAttribute("aria-label","Kembali ke Beranda");
-  back.textContent="←";
+  back.innerHTML=icon("arrow-left");
   back.onclick=()=>view.classList.remove("on");
   const heading=document.createElement("h1");
   heading.textContent=title;
@@ -242,7 +385,7 @@ function openFriends(){
   back.className="ibtn";
   back.type="button";
   back.setAttribute("aria-label","Kembali");
-  back.textContent="←";
+  back.innerHTML=icon("arrow-left");
   back.onclick=()=>view.classList.remove("on");
   const heading=document.createElement("h1");
   heading.textContent="web untuk kasih kritik dan saran";
@@ -324,10 +467,10 @@ navEl.addEventListener("click",e=>{
 let recent=["you all i need radio head","you all i need"];
 function renderSearch(){
   const q=$("#q").value.trim();$("#qx").style.display=q?"":"none";
-  if(!q){$("#sBody").innerHTML=`<div class="sec"><h2>Pencarian terbaru</h2><span class="ibtn" style="cursor:pointer" id="clr">✕</span></div>`+recent.map(r=>`<div class="hist" data-q="${r}"><span style="color:var(--mut)">⟲</span><span style="flex:1">${r}</span><span style="color:var(--mut)">↖</span></div>`).join("");
+  if(!q){$("#sBody").innerHTML=`<div class="sec"><h2>Pencarian terbaru</h2><span class="ibtn" style="cursor:pointer" id="clr">${icon("x")}</span></div>`+recent.map(r=>`<div class="hist" data-q="${r}"><span style="color:var(--mut)">${icon("history")}</span><span style="flex:1">${r}</span><span style="color:var(--mut)">${icon("arrow-up-left")}</span></div>`).join("");
    const c=$("#clr");if(c)c.onclick=()=>{recent=[];renderSearch()};return}
-  $("#sBody").innerHTML=`<div class="sec"><h2>Saran</h2></div><div class="sug" data-q="${q}"><i>⌕</i><span>${q}</span><span style="color:var(--mut)">↖</span></div>`+
-   S.filter(s=>(s[0]+s[1]).toLowerCase().includes(q.toLowerCase())).slice(0,3).map(s=>`<div class="sug" data-q="${s[0]}"><i>♫</i><span>${s[0]} • ${s[1]}</span></div>`).join("");
+  $("#sBody").innerHTML=`<div class="sec"><h2>Saran</h2></div><div class="sug" data-q="${q}"><i>${icon("search")}</i><span>${q}</span><span class="go">${icon("arrow-up-left")}</span></div>`+
+   S.filter(s=>(s[0]+s[1]).toLowerCase().includes(q.toLowerCase())).slice(0,3).map(s=>`<div class="sug" data-q="${s[0]}"><i>${icon("music")}</i><span>${s[0]} • ${s[1]}</span></div>`).join("");
 }
 const esc=t=>String(t==null?"":t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const safeUrl=u=>String(u||"").replace(/['"()<>\s\\]/g,"");
@@ -351,7 +494,7 @@ $("#qx").onclick=()=>{$("#q").value="";renderSearch();$("#q").focus()};
 $("#sBody").onclick=e=>{const ch=e.target.closest(".chip[data-f]");if(ch){const f=ch.dataset.f;$$("#sBody .chip").forEach(x=>x.classList.toggle("sel",x===ch));const L=$("#secLagu"),A=$("#secAlbum");if(L)L.style.display=f==="album"?"none":"";if(A)A.style.display=f==="lagu"?"none":"";return}const h=e.target.closest("[data-q]");if(h){$("#q").value=h.dataset.q;results(h.dataset.q)}};
 
 /* LIBRARY */
-const lib=[["Disukai","Lagu favorit","linear-gradient(135deg,#ff5a7a,#c2185b)","♥","#7a1233"],["Tercache","Lagu di-cache","linear-gradient(135deg,#d9b36a,#a05a2a)","⟳","#3a1a08"]];
+const lib=[["Disukai","Lagu favorit","linear-gradient(135deg,#ff5a7a,#c2185b)",icon("heart",1),"#7a1233"],["Tercache","Lagu di-cache","linear-gradient(135deg,#d9b36a,#a05a2a)",icon("refresh"),"#3a1a08"]];
 function libR(grid){
   $("#libGrid").className=grid?"vgrid":"vgrid vlist";$("#libGrid").style.gridTemplateColumns=grid?"":"1fr";
   $("#libGrid").innerHTML=lib.map((l,n)=>`<div class="card" data-l="${n}" tabindex="0"><div class="cv ${grid?"":"sm"}" style="background:${l[2]};color:${l[4]};font-size:${grid?38:22}px;text-shadow:none">${l[3]}</div><div style="min-width:0"><p>${l[0]}</p><small>${n===0?`${likedTracks.length} lagu`:l[1]}</small></div></div>`).join("");
@@ -361,8 +504,8 @@ const cachedSongs=[7,8,13];
 function openLib(n){
   currentLibDetail=n;
   const l=lib[n],ids=(n===0?likedTracks.slice().reverse().map(restoreLikedTrack):cachedSongs).filter(i=>i<S.length);
-  $("#libDetail").innerHTML=`<div class="dhead"><button class="ibtn" id="dBack" aria-label="Kembali" style="background:var(--surf)">←</button><h1>${l[0]}</h1></div>
-  <div class="dhero"><div class="cv" style="background:${l[2]};color:${l[4]};text-shadow:none">${l[3]}</div><div><b style="font-weight:500;font-size:18px">${l[0]}</b><br><small>${l[1]} • ${ids.length} lagu</small><br>${ids.length?'<button class="pall" id="pAll">▶ Putar semua</button>':''}</div></div>`+
+  $("#libDetail").innerHTML=`<div class="dhead"><button class="ibtn" id="dBack" aria-label="Kembali" style="background:var(--surf)">${icon("arrow-left")}</button><h1>${l[0]}</h1></div>
+  <div class="dhero"><div class="cv" style="background:${l[2]};color:${l[4]};text-shadow:none">${l[3]}</div><div><b style="font-weight:500;font-size:18px">${l[0]}</b><br><small>${l[1]} • ${ids.length} lagu</small><br>${ids.length?`<button class="pall" id="pAll">${icon("play",1)}<span>Putar semua</span></button>`:''}</div></div>`+
   (ids.length?ids.map(row).join(""):`<div class="empty">Belum ada lagu di sini.<br>Lagu yang Anda tambahkan akan muncul di halaman ini.</div>`);
   $("#s-lib").classList.add("detail");$("#s-lib").scrollTop=0;
   $("#dBack").onclick=()=>{$("#s-lib").classList.remove("detail");currentLibDetail=null};
@@ -395,7 +538,7 @@ function chipsR(){
 }
 function showFilter(label,videos){
   const ids=videos.map(addYT).filter(i=>i>=0);
-  $("#filterView").innerHTML=`<div class="sec"><h2>${esc(label)}</h2>${ids.length?'<button class="pall" id="fAll" style="margin:0;height:38px">\u25b6 Putar semua</button>':""}</div>`+
+  $("#filterView").innerHTML=`<div class="sec"><h2>${esc(label)}</h2>${ids.length?`<button class="pall" id="fAll" style="margin:0;height:38px">${icon("play",1)}<span>Putar semua</span></button>`:""}</div>`+
     (ids.length?ids.map(row).join(""):`<div class="empty">Belum ada lagu untuk ${esc(label)}. Coba pilihan lain.</div>`);
   const b=$("#fAll");if(b)b.onclick=()=>play(ids[0]);
 }
@@ -459,12 +602,12 @@ const ytmGet=(path,params,tries=3)=>{
   return go()};
 const ytmSearch=(q,n=20)=>ytmGet("/api/search",{q,limit:n});
 const ytmCharts=r=>ytmGet("/api/charts",{region:r});
-/* ---- status "sedang dirender": muncul bila lagu lama mulai ---- */
+/* ---- status "sedang disiapkan": muncul bila lagu lama mulai ---- */
 let rTimers=[],held=false;
-function renderStop(){rTimers.forEach(clearTimeout);rTimers=[];if(held){held=false;toastDone()}}
-function renderStart(first="Lagu sedang dirender..."){renderStop();
-  const say=m=>{held=true;toastHold(m)};
-  rTimers=[setTimeout(()=>say(first),1200),setTimeout(()=>say("Masih dirender, mohon tunggu..."),7000),setTimeout(()=>say("Server lambat, tetap menunggu..."),18000)]}
+function renderStop(){rTimers.forEach(clearTimeout);rTimers=[];if(held){held=false;toastDone();draw()}}
+function renderStart(first="Lagu sedang disiapkan..."){renderStop();
+  const say=m=>{held=true;toastHold(m);draw()};
+  rTimers=[setTimeout(()=>say(first),1200),setTimeout(()=>say("Masih disiapkan, mohon tunggu..."),7000),setTimeout(()=>say("Server lambat, tetap menunggu..."),18000)]}
 /* ---- pemanasan: siapkan link audio lagu berikutnya di server ---- */
 const warmIds=list=>{const ids=list.filter(Boolean).slice(0,3);if(ids.length)fetch(`${APIBASE}/api/warm?ids=${ids.join(",")}`).catch(()=>{})};
 const warmAround=i=>{if(shuf||!S.length)return;const n=[];for(let k=1;k<=2;k++){const j=(i+k)%S.length;if(yt(j))n.push(SRC[j].slice(3))}warmIds(n)};
@@ -499,7 +642,7 @@ function videoMatchesTitle(title,video){
   const matches=words.filter(word=>candidate.includes(word)).length;
   return matches>=Math.ceil(words.length*0.6);
 }
-au.ontimeupdate=()=>{pos=Math.floor(au.currentTime);if(au.duration&&isFinite(au.duration))total=Math.floor(au.duration);draw()};
+au.ontimeupdate=()=>{if(scrubbing)return;pos=Math.floor(au.currentTime);if(au.duration&&isFinite(au.duration))total=Math.floor(au.duration);draw()};
 au.onended=()=>rep?(au.currentTime=0,aplay()):play(shuf?Math.random()*S.length|0:idx+1);
 
 function showIds(el,ids){el.innerHTML=ids.length?ids.map((i,k)=>`<div class="card" data-p="${i}">${cov(i,"")}<p>${k+1}. ${S[i][0]}</p><small>${S[i][1]}</small></div>`).join(""):'<div class="empty" style="padding:10px 18px">Belum bisa dimuat.</div>'}
