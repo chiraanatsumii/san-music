@@ -25,7 +25,7 @@ let retry=0,idx=0,playing=false,pos=2,total=233,liked=false,timer=null,shuf=fals
 const fmt=s=>Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");
 const ini=t=>t.replace(/[^A-Za-z]/g,"").slice(0,2);
 const cov=(i,cls="sm")=>`<div class="cv ${cls}" ${cover(i)}>${ini(S[i%S.length][0])}</div>`;
-
+ 
 /* HOME */
 $("#moods").innerHTML=["Senang","Bersantai","Sedih","Mengisi energi","Olahraga"].map(m=>`<span class="chip">${m}</span>`).join("");
 const sd=["Yang Terdalam","Jangan Paksa...","galau inggris","Kompilasi Lagu","Sesi Potret","lagu tenang","What If I Call","Rahasia Hati"];
@@ -38,7 +38,7 @@ $("#trend").innerHTML=[9,10,11,4].map(i=>row(i).replace("pemutaran","ditonton"))
 const mk=(a)=>a.map((n,i)=>`<div class="card" data-p="${i+2}"><div class="cv" ${cover(i+1)}>${ini(n)}</div><p>${n}</p><small>Playlist • Various</small></div>`).join("");
 $("#gym").innerHTML=mk(["Dance Hits","Hard Rock","Bebaskan","Beast Mode"]);
 $("#run").innerHTML=mk(["Running Rock","Running Tracks","Running Metal","Euphoric"]);
-
+ 
 /* PLAYER */
 function updatePrev(){
   const has=hist.length>0;
@@ -65,7 +65,7 @@ function updateLikeButton(){
   $("#like").setAttribute("aria-label",liked?"Hapus dari Disukai":"Suka");
 }
 function draw(){
-  $("#fill").style.width=(pos/total*100)+"%";$("#cur").textContent=fmt(pos);$("#dur").textContent=fmt(total);
+  $("#fill").style.width=(pos/total*100)+"%";$("#mFill").style.width=(pos/total*100)+"%";$("#cur").textContent=fmt(pos);$("#dur").textContent=fmt(total);
   /* lingkaran berputar di tombol play selama notifikasi "disiapkan" tampil */
   const busy=playing&&held,state=busy?"busy":playing?"pause":"play";
   if(draw.p!==state){draw.p=state;const ic=busy?'<svg class="i spin" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" opacity=".25"/><path class="arc" d="M21 12a9 9 0 0 0-9-9"/></svg>':icon(playing?"pause":"play",1);$("#mPlay").innerHTML=ic;$("#pIc").innerHTML=ic}
@@ -229,7 +229,7 @@ function restoreLikedTrack(track){
   SRC.push(safeUrl(track.source||""));
   return S.length-1;
 }
-
+ 
 /* ===== LIRIK (papan dari bawah, mengikuti alur lagu) ===== */
 const lyrEl=$("#lyr"),lyrBody=$("#lyrBody"),lyrBtn=$("#lyrBtn"),lyrGrip=$("#lyrGrip"),LYR_ANCHOR=36,LYR_CACHE=new Map();
 /* Penundaan lirik (detik). Baris menyala setelah waktu di file lirik + nilai ini.
@@ -381,7 +381,7 @@ addEventListener("resize",()=>{if(lyrOpen)placeLyrics()});
 document.addEventListener("click",e=>{const c=e.target.closest("[data-p]");if(c)play(+c.dataset.p)});
 $("#shuffle").onclick=()=>play(Math.random()*S.length|0);
 $$(".chip").forEach(c=>c.onclick=()=>{c.parentNode.querySelectorAll(".chip").forEach(x=>x.classList.remove("sel"));c.classList.add("sel")});
-
+ 
 /* NAV */
 function go(n){
   $("#friendsView").classList.remove("on");
@@ -523,7 +523,7 @@ navEl.addEventListener("click",e=>{
   e.stopImmediatePropagation();
   suppressNavClick=false;
 },true);
-
+ 
 /* SEARCH */
 let recent=["you all i need radio head","you all i need"];
 function renderSearch(){
@@ -553,7 +553,7 @@ $("#q").oninput=renderSearch;
 $("#q").onkeydown=e=>{if(e.key==="Enter"){e.target.blur();results(e.target.value.trim())}};
 $("#qx").onclick=()=>{$("#q").value="";renderSearch();$("#q").focus()};
 $("#sBody").onclick=e=>{const ch=e.target.closest(".chip[data-f]");if(ch){const f=ch.dataset.f;$$("#sBody .chip").forEach(x=>x.classList.toggle("sel",x===ch));const L=$("#secLagu"),A=$("#secAlbum");if(L)L.style.display=f==="album"?"none":"";if(A)A.style.display=f==="lagu"?"none":"";return}const h=e.target.closest("[data-q]");if(h){$("#q").value=h.dataset.q;results(h.dataset.q)}};
-
+ 
 /* LIBRARY */
 const lib=[["Disukai","Lagu favorit","linear-gradient(135deg,#ff5a7a,#c2185b)",icon("heart",1),"#7a1233"],["Tercache","Lagu di-cache","linear-gradient(135deg,#d9b36a,#a05a2a)",icon("refresh"),"#3a1a08"]];
 function libR(grid){
@@ -574,7 +574,7 @@ function openLib(n){
 }
 $("#libGrid").onclick=e=>{const c=e.target.closest("[data-l]");if(c)openLib(+c.dataset.l)};
 $("#libGrid").onkeydown=e=>{if(e.key==="Enter"){const c=e.target.closest("[data-l]");if(c)openLib(+c.dataset.l)}};
-
+ 
 function renderHome(){
   const c=i=>`<div class="card" data-p="${i}">${cov(i,"")}<p>${S[i][0]}</p><small>${S[i][1]}</small></div>`;
   const h=(a,b)=>S.slice(a,b).map((_,k)=>c(a+k)).join("");
@@ -620,6 +620,29 @@ function applyFilter(f){
 }
 $("#moods").onclick=$("#genres").onclick=e=>{const c=e.target.closest("[data-f]");if(c)applyFilter(c.dataset.f)};
 chipsR();
+/* latar beranda kustom (Tema): pilih foto, otomatis digelapkan + diburamkan lewat CSS */
+const BG_KEY="musik-coklat-home-bg";
+function applyHomeBg(url){
+  const h=$("#hbg");
+  if(url)h.style.setProperty("--home-bg",`url("${url}")`);else h.style.removeProperty("--home-bg");
+  h.classList.toggle("custom",!!url);
+  $("#bgReset").style.display=url?"":"none";
+}
+try{localStorage.removeItem(BG_KEY)}catch(error){console.error(error)} /* latar kustom tidak disimpan: tiap dibuka selalu foto bawaan */
+$("#themeBtn").onclick=()=>{if($("#hbg").classList.contains("custom")){applyHomeBg("");toast("Latar dikembalikan")}else $("#bgFile").click()};
+$("#bgFile").onchange=e=>{
+  const file=e.target.files[0];e.target.value="";if(!file)return;
+  const img=new Image(),obj=URL.createObjectURL(file);
+  img.onload=()=>{
+    const m=Math.min(1,900/Math.max(img.width,img.height)),c=document.createElement("canvas");
+    c.width=Math.round(img.width*m);c.height=Math.round(img.height*m);
+    c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(obj);
+    const data=c.toDataURL("image/jpeg",.8);applyHomeBg(data);toast("Latar beranda diganti");
+  };
+  img.onerror=()=>{URL.revokeObjectURL(obj);toast("Gambar tidak bisa dibuka")};
+  img.src=obj;
+};
+$("#bgReset").onclick=()=>{applyHomeBg("");toast("Latar dikembalikan")};
 $("#homeReset").onclick=()=>{
   act=null;
   $("#s-home").classList.remove("filtered");
@@ -627,7 +650,7 @@ $("#homeReset").onclick=()=>{
   chipsR();
   $("#s-home").scrollTop=0;
 };
-
+ 
 /* geser dengan mouse (di HP sudah bisa digeser dengan jari) */
 let drag=null;
 document.addEventListener("pointerdown",e=>{if(e.pointerType!=="mouse")return;const el=e.target.closest(".chips,.hscroll");if(el)drag={el,x:e.clientX,l:el.scrollLeft,m:false}});
@@ -693,7 +716,7 @@ au.onerror=()=>{if(!au.getAttribute("src"))return;renderStop();
   playing=false;draw();
   if(++auFail>3){toast("Server musik tidak merespons. Cek YTM_API");return}
   toast("Lagu ini tidak bisa diputar, lanjut");setTimeout(()=>{noPush=true;play(idx+1)},1500)};
-
+ 
 const ytSearch=q=>ytmSearch(q,20);
 function videoMatchesTitle(title,video){
   const ignored=new Set(["and","the","for","with","your","from","official","video","audio","lyrics","live","edition"]);
@@ -705,7 +728,7 @@ function videoMatchesTitle(title,video){
 }
 au.ontimeupdate=()=>{if(scrubbing)return;pos=Math.floor(au.currentTime);if(au.duration&&isFinite(au.duration))total=Math.floor(au.duration);draw()};
 au.onended=()=>rep?(au.currentTime=0,aplay()):play(shuf?Math.random()*S.length|0:idx+1);
-
+ 
 function showIds(el,ids){el.innerHTML=ids.length?ids.map((i,k)=>`<div class="card" data-p="${i}">${cov(i,"")}<p>${k+1}. ${S[i][0]}</p><small>${S[i][1]}</small></div>`).join(""):'<div class="empty" style="padding:10px 18px">Belum bisa dimuat.</div>'}
 async function loadCharts(){
   await wakeServer();
