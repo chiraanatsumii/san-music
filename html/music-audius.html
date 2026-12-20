@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&display=swap">
-<link rel="stylesheet" href="music-audius.css?v=30">
+<link rel="stylesheet" href="music-audius.css?v=33">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
@@ -43,14 +43,17 @@
 <symbol id="i-radio" viewBox="0 0 24 24"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.1 19.1 19"/></symbol>
 <symbol id="i-disc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="2"/></symbol>
 <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></symbol>
+<symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/></symbol>
 </defs></svg>
 <div class="app" id="app">
-
+ 
 <!-- BERANDA -->
 <section class="screen on" id="s-home">
-  <div class="top"><h1>Beranda</h1><div class="ic"><button class="ibtn" id="homeReset" aria-label="Kembali ke Beranda" title="Kembali ke Beranda"><svg class="i" aria-hidden="true"><use href="#i-rotate-ccw"/></svg></button><button class="ibtn friend-trigger" aria-label="Teman" title="Teman"><svg class="i" aria-hidden="true"><use href="#i-smile"/></svg></button></div></div>
+  <div class="hbg" id="hbg" aria-hidden="true"></div>
+  <div class="top"><h1>Beranda</h1><div class="ic"><button class="ibtn tema" id="themeBtn" aria-label="Tema: ganti latar" title="Ganti latar"><svg class="i" aria-hidden="true"><use href="#i-palette"/></svg><small>Tema</small></button><button class="ibtn" id="homeReset" aria-label="Kembali ke Beranda" title="Kembali ke Beranda"><svg class="i" aria-hidden="true"><use href="#i-rotate-ccw"/></svg></button><button class="ibtn friend-trigger" aria-label="Teman" title="Teman"><svg class="i" aria-hidden="true"><use href="#i-smile"/></svg></button></div></div>
   <div class="chips" id="moods"></div>
   <div class="chips" id="genres" style="padding-top:0"></div>
+  <div class="hero-cap"><div></div><button type="button" id="bgReset" style="display:none">Atur ulang</button><input type="file" id="bgFile" accept="image/*" hidden></div>
   <div id="filterView"></div>
   <div id="forYou"></div>
   <div class="sec"><h2>Tangga lagu Indonesia</h2><button class="arrow" type="button" data-section="chartId" aria-label="Lihat semua Tangga lagu Indonesia"><svg class="i" aria-hidden="true"><use href="#i-chevron-right"/></svg></button></div>
@@ -74,32 +77,32 @@
   <p class="empty" style="padding:10px">Sumber: YouTube. Video diputar melalui pemutar resmi; iklan mengikuti YouTube.</p>
   <button class="fab" id="shuffle" aria-label="Acak"><svg class="i" aria-hidden="true"><use href="#i-shuffle"/></svg></button>
 </section>
-
+ 
 <!-- CARI -->
 <section class="screen" id="s-search">
   <label class="search"><span id="sBack" style="color:var(--acc2);cursor:pointer"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg></span><input id="q" placeholder="Cari lagu, artis, podcast" autocomplete="off"><button id="qx" class="ibtn" style="display:none;width:32px;height:32px" aria-label="Hapus"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></label>
   <div id="sBody"></div>
 </section>
-
+ 
 <!-- KOLEKSI -->
 <section class="screen" id="s-lib">
   <div class="top"><h1>Koleksi</h1><div class="ic"><button class="ibtn" aria-label="Muat ulang"><svg class="i" aria-hidden="true"><use href="#i-rotate-ccw"/></svg></button><button class="ibtn friend-trigger" aria-label="Teman" title="Teman"><svg class="i" aria-hidden="true"><use href="#i-smile"/></svg></button></div></div>
   <div class="vgrid" id="libGrid"></div>
   <div id="libDetail"></div>
 </section>
-
+ 
 <section class="screen" id="albumView" style="z-index:6;background:var(--bg)"></section>
 <section class="friends-view" id="friendsView" aria-label="Halaman Teman"></section>
 <!-- MINI PLAYER -->
-<div class="mini" id="mini" role="button" tabindex="0"><div class="cv" id="mCv"></div><div class="t"><b id="mT"></b><small id="mA"></small></div>
+<div class="mini" id="mini" role="button" tabindex="0"><div class="cv" id="mCv"></div><div class="t"><b id="mT"></b><small id="mA"></small><div class="mprog"><i id="mFill"></i></div></div>
   <button class="mb off" id="mPrev" aria-label="Sebelumnya" aria-hidden="true" tabindex="-1" disabled><svg class="i f" aria-hidden="true"><use href="#i-skip-back"/></svg></button><button class="mb" id="mPlay" aria-label="Putar atau jeda"><svg class="i f" aria-hidden="true"><use href="#i-play"/></svg></button><button class="mb" id="mNext" aria-label="Berikutnya"><svg class="i f" aria-hidden="true"><use href="#i-skip-forward"/></svg></button></div>
-
+ 
 <nav class="nav" data-active="home">
   <button data-go="home" class="on" aria-current="page" aria-controls="s-home"><i><svg class="i" aria-hidden="true"><use href="#i-home"/></svg></i>Beranda</button>
   <button data-go="search" aria-controls="s-search"><i><svg class="i" aria-hidden="true"><use href="#i-search"/></svg></i>Cari</button>
   <button data-go="lib" aria-controls="s-lib"><i><svg class="i" aria-hidden="true"><use href="#i-library"/></svg></i>Koleksi</button>
 </nav>
-
+ 
 <!-- FULL PLAYER -->
 <div class="player" id="player">
   <div class="ptop"><button class="ibtn" id="pClose" style="background:var(--surf)" aria-label="Tutup"><svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
@@ -122,7 +125,7 @@
     <div class="lyr-view"><div class="lyr-body" id="lyrBody"></div><div class="lyr-fade t"></div><div class="lyr-fade b"></div></div>
   </div>
 </div>
-
+ 
 <div class="scrim" id="scrim"></div>
 <div class="sheet" id="sheet">
   <div style="display:flex;gap:12px;align-items:center"><div class="cv sm" id="shCv"></div><div><b id="shT" style="font-weight:500"></b><br><small id="shA" style="color:var(--mut)"></small></div></div>
@@ -133,7 +136,7 @@
 </div>
 <div class="toast" id="toast"></div>
 </div>
-
-<script src="music-audius.js?v=30"></script>
+ 
+<script src="music-audius.js?v=33"></script>
 </body>
 </html>
