@@ -284,3 +284,6 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc2);outline-o
 .mini #mPlay{background:var(--cream);color:var(--on-acc);width:44px;height:44px}
 .mini #mPlay .i{width:20px;height:20px}
  
+
+/* latar beranda bawaan */
+.hbg::before{background-image:var(--home-bg,url("img/bg-home.jpg"));background-size:cover;background-position:center;filter:blur(2px) brightness(.5) saturate(1.1)}
