@@ -35,6 +35,16 @@
 1. **Spinner tidak di tengah**: ikon spinner tidak punya `viewBox` sehingga bergeser ke kanan bawah. Sudah ditambahkan, sekarang tepat di tengah tombol, sejajar dengan ikon play.
 2. **Tombol Acak diturunkan**: dari `bottom:228px` menjadi `156px` (`.fab` di CSS), kini berjarak 18px di atas bar musik.
 
+## Putaran 5: papan lirik 2 ukuran, layout laptop, kontrol baru
+1. **HP: papan lirik bisa digeser ke atas.** Muncul dulu normal (di bawah tombol Putar). Gagang digeser ke atas = hampir penuh (masih ada jarak di atas) dan latar di belakangnya diburamkan; ke bawah = kembali normal, lalu tutup. Ketuk gagang / area buram = turun satu tingkat.
+2. **Tombol Suka dan Bagikan** sekarang tepat di samping judul lagu (sebelumnya terlempar ke tengah karena aturan `.info div{flex:1}` ikut mengenai `.pill`). Judul panjang dipotong 2 baris.
+3. **Laptop (layar >= 900px):** tombol lirik di pojok kanan atas. Papan muncul dari kanan, cover mengecil dan bergeser ke kiri; judul + Suka/Bagikan tetap di bawah cover. Gagang ada di sisi kiri papan: geser ke kanan = tutup, geser ke kiri = melebar (hampir penuh, latar diburamkan). Slider + tombol kontrol pindah ke bar mengambang yang naik dari bawah, di tengah layar di depan cover dan papan. Saat papan ditutup, kontrol kembali ke posisi semula.
+4. **Tombol baru Mundur 10 detik dan Maju 10 detik** di kiri dan kanan tombol Putar/Jeda; jarak antar tombol dirapikan.
+5. **Logika tombol Sebelumnya:** memakai riwayat lagu. Tombol tersembunyi (tempatnya tetap, tombol lain tidak bergeser) sampai pindah ke lagu lain, baik lewat Berikutnya, lagu habis, maupun memilih lagu lain. Setelah itu muncul dan kembali ke lagu yang tadi diputar. Berlaku juga di mini player.
+
+## Putaran 6
+- Laptop: bar kontrol dan cover ikut gerakan gagang saat papan digeser. Bar turun mengikuti saat papan melebar dan hilang saat penuh; saat papan digeser untuk menutup, cover bergerak ke tengah dan bar turun bersamaan. Jika batal, semuanya kembali. Bar juga dipusatkan tanpa bergantung animasi, dan server tidak lagi men-cache HTML/CSS/JS (`?v=30`).
+
 ## Lain-lain
-- Versi file naik ke `?v=27` pada CSS dan JS agar browser memuat yang baru.
+- Versi file naik ke `?v=29` pada CSS dan JS agar browser memuat yang baru.
 - Bagian lain tidak diubah.

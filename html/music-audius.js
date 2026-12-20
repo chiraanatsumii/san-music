@@ -20,6 +20,7 @@ const S=[
  ["Great Expectations","SIENNA SPIRO","115 jt"],["NEGORO ANGIN (Live)","Jeyma Monica","4,5 jt"],["Cinta Dari Seberang","Maulana Ardiansyah","2,1 jt"],["SALAH APA","Dini Kurnia","1,6 jt"],
  ["You All I Need","Radiohead","5,2 jt"],["All I Need","Radiohead","5,2 jt"],["Youre all i need","Noelyn Macahilus","23 x"],["Creep","Radiohead","1,5 M"]
 ];
+const hist=[];let started=false,goingBack=false,noPush=false;
 let retry=0,idx=0,playing=false,pos=2,total=233,liked=false,timer=null,shuf=false,rep=false,currentLibDetail=null,playerMode="cover";
 const fmt=s=>Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0");
 const ini=t=>t.replace(/[^A-Za-z]/g,"").slice(0,2);
@@ -39,8 +40,15 @@ $("#gym").innerHTML=mk(["Dance Hits","Hard Rock","Bebaskan","Beast Mode"]);
 $("#run").innerHTML=mk(["Running Rock","Running Tracks","Running Metal","Euphoric"]);
 
 /* PLAYER */
+function updatePrev(){
+  const has=hist.length>0;
+  ["#pPrev","#mPrev"].forEach(q=>{const b=$(q);b.classList.toggle("off",!has);b.disabled=!has;b.tabIndex=has?0:-1;b.setAttribute("aria-hidden",String(!has))})
+}
 function load(i){
-  idx=((i%S.length)+S.length)%S.length;const s=S[idx];pos=0;liked=likedTracks.some(track=>track.key===trackKey(idx));
+  const prevIdx=idx,nextIdx=((i%S.length)+S.length)%S.length;
+  if(started&&!goingBack&&!noPush&&nextIdx!==prevIdx){hist.push(prevIdx);if(hist.length>100)hist.shift()}
+  noPush=false;updatePrev();
+  idx=nextIdx;const s=S[idx];pos=0;liked=likedTracks.some(track=>track.key===trackKey(idx));
   retry=0;if(yt(idx)){total=DUR[idx]||233;au.src=audioSrc(idx)}else{au.removeAttribute("src");total=233}
   $("#mCv").outerHTML=`<div class="cv" id="mCv" ${cover(idx)}>${ini(s[0])}</div>`;
   $("#mT").textContent=s[0];$("#mA").textContent=s[1];$("#pT").textContent=s[0];$("#pA").textContent=s[1];
@@ -74,10 +82,10 @@ function updateModeButtons(){
 function tick(){clearInterval(timer);if(playing&&!IDS[idx])timer=setInterval(()=>{pos++;if(pos>=total){rep?pos=0:load(shuf?Math.random()*S.length|0:idx+1)}draw()},1000)}
 function aplay(){if(!yt(idx))return;renderStart();au.play().catch(e=>{if(e&&e.name==="AbortError")return;renderStop();playing=false;draw();toast("Lagu gagal diputar. Cek koneksi atau server musik")})}
 function toggle(){
-  playing=!playing;if(yt(idx)){playing?aplay():(au.pause(),renderStop())}draw();tick()
+  playing=!playing;if(playing)started=true;if(yt(idx)){playing?aplay():(au.pause(),renderStop())}draw();tick()
 }
 function playTrack(i){
-  load(i);playing=true;aplay();draw();tick();taste(i);warmAround(idx)
+  load(i);started=true;playing=true;aplay();draw();tick();taste(i);warmAround(idx)
 }
 /* mode Video dinonaktifkan: website hanya menampilkan cover + audio */
 function setPlayerMode(mode){
@@ -109,8 +117,17 @@ async function play(i){
 $("#mPlay").onclick=e=>{e.stopPropagation();toggle()};$("#pPlay").onclick=toggle;
 $("#coverMode").onclick=()=>setPlayerMode("cover");
 $("#videoMode").onclick=()=>setPlayerMode("video");
-$("#mPrev").onclick=e=>{e.stopPropagation();play(idx-1)};$("#mNext").onclick=e=>{e.stopPropagation();play(idx+1)};
-$("#pPrev").onclick=()=>play(idx-1);$("#pNext").onclick=()=>play(idx+1);
+/* "Sebelumnya" hanya ada setelah pindah ke lagu lain; kembali ke lagu yang tadi diputar */
+function goBack(){
+  if(!hist.length)return;
+  const t=hist.pop();goingBack=true;updatePrev();
+  Promise.resolve(play(t)).finally(()=>{goingBack=false})
+}
+const curTime=()=>yt(idx)&&au.getAttribute("src")?au.currentTime:pos;
+function skipBy(sec){seekTo(Math.max(0,Math.min(total,curTime()+sec)))}
+$("#mPrev").onclick=e=>{e.stopPropagation();goBack()};$("#mNext").onclick=e=>{e.stopPropagation();play(idx+1)};
+$("#pPrev").onclick=goBack;$("#pNext").onclick=()=>play(idx+1);
+$("#pBack").onclick=()=>skipBy(-10);$("#pFwd").onclick=()=>skipBy(10);
 $("#mini").onclick=()=>$("#player").classList.add("open");
 $("#mini").onkeydown=e=>{if(e.key==="Enter")$("#player").classList.add("open")};
 $("#pClose").onclick=()=>{closeLyrics();$("#player").classList.remove("open")};
@@ -219,20 +236,47 @@ const lyrEl=$("#lyr"),lyrBody=$("#lyrBody"),lyrBtn=$("#lyrBtn"),lyrGrip=$("#lyrG
    Naikkan jika baris putih masih mendahului suara, turunkan jika terlambat. */
 const LYR_DELAY=0.45;
 let lyrOpen=false,lyrData=null,lyrKey="",lyrItems=[],lyrEls=[],lyrIdx=-2,lyrHold=0,lyrRaf=0,lyrResync=false;
-function placeLyrics(){
-  /* papan mulai tepat di bawah tombol putar/jeda, tidak menutupi cover maupun kontrol */
-  const p=$("#player").getBoundingClientRect(),c=$(".ctl").getBoundingClientRect();
-  lyrEl.style.top=Math.max(0,c.bottom-p.top+14)+"px";
+/* Papan lirik punya 2 ukuran: "half" (normal) dan "full" (hampir penuh).
+   HP: tinggi papan, gagang di atas (geser ke atas = penuh, ke bawah = tutup).
+   Laptop: lebar papan, gagang di sisi kiri (geser ke kiri = penuh, ke kanan = tutup). */
+const playerEl=$("#player"),lyrScrim=$("#lyrScrim"),mqDesk=matchMedia("(min-width:900px)");
+let lyrState="closed";
+function lyrMetrics(){
+  const pr=playerEl.getBoundingClientRect();
+  if(mqDesk.matches){
+    const half=Math.round(Math.min(620,Math.max(400,pr.width*.42)));
+    return{desk:true,total:pr.height,half,full:Math.max(half,Math.round(pr.width-18-80))};
+  }
+  const c=$(".ctl").getBoundingClientRect(),topHalf=Math.max(0,c.bottom-pr.top+14),topFull=Math.min(topHalf,Math.max(0,Math.min(56,topHalf-80)));
+  return{desk:false,total:pr.height,half:pr.height-topHalf,full:pr.height-topFull};
 }
+/* e = ukuran papan (tinggi di HP, lebar di laptop) */
+function setLyrExtent(m,e,cl=0){
+  if(m.desk){lyrEl.style.top="";lyrEl.style.width=e+"px";playerEl.style.setProperty("--lw",m.half+"px")}
+  else{lyrEl.style.width="";lyrEl.style.top=(m.total-e)+"px"}
+  const p=m.full>m.half?Math.max(0,Math.min(1,(e-m.half)/(m.full-m.half))):0;
+  lyrScrim.style.opacity=p;lyrScrim.classList.toggle("on",p>0.5);
+  /* bar kontrol dan cover (laptop) ikut posisi gagang */
+  playerEl.style.setProperty("--hide",Math.max(p,cl));playerEl.style.setProperty("--cl",cl);
+}
+function setLyrState(state,instant){
+  const m=lyrMetrics();lyrState=state;
+  if(instant)lyrEl.classList.add("drag");
+  setLyrExtent(m,state==="full"?m.full:m.half);
+  lyrEl.style.transform="";lyrEl.classList.toggle("full",state==="full");playerEl.classList.toggle("lyr-full",state==="full");
+  if(instant){void lyrEl.offsetWidth;lyrEl.classList.remove("drag")}
+}
+function placeLyrics(){if(lyrOpen)setLyrState(lyrState==="full"?"full":"half",true)}
 function lyrTime(){return scrubbing?pos:(yt(idx)&&au.getAttribute("src")?au.currentTime:pos)}
 function openLyrics(){
-  placeLyrics();lyrOpen=true;lyrEl.classList.add("open");lyrEl.setAttribute("aria-hidden","false");lyrBtn.setAttribute("aria-expanded","true");
+  lyrOpen=true;setLyrState("half",true);playerEl.classList.add("lyr-open");lyrEl.classList.add("open");lyrEl.setAttribute("aria-hidden","false");lyrBtn.setAttribute("aria-expanded","true");
   if(lyrKey!==trackKey(idx))loadLyrics();else syncLyrics(true);
   cancelAnimationFrame(lyrRaf);lyrRaf=requestAnimationFrame(lyrLoop);
 }
 function closeLyrics(){
-  lyrOpen=false;cancelAnimationFrame(lyrRaf);
-  lyrEl.classList.remove("open");lyrEl.setAttribute("aria-hidden","true");lyrBtn.setAttribute("aria-expanded","false");
+  lyrOpen=false;cancelAnimationFrame(lyrRaf);lyrState="closed";
+  lyrEl.style.transform="";lyrScrim.style.opacity=0;lyrScrim.classList.remove("on");playerEl.classList.remove("lyr-open");
+  lyrEl.classList.remove("open","full");playerEl.classList.remove("lyr-full");playerEl.style.setProperty("--hide",0);playerEl.style.setProperty("--cl",0);lyrEl.setAttribute("aria-hidden","true");lyrBtn.setAttribute("aria-expanded","false");
 }
 function lyrLoop(){if(!lyrOpen)return;syncLyrics();lyrRaf=requestAnimationFrame(lyrLoop)}
 async function loadLyrics(){
@@ -298,24 +342,41 @@ lyrBtn.onclick=()=>lyrOpen?closeLyrics():openLyrics();
 /* gagang putih: geser ke bawah (atau ketuk) untuk menutup */
 let lyrDrag=null;
 lyrGrip.addEventListener("pointerdown",e=>{
-  if(lyrDrag)return;
-  lyrDrag={id:e.pointerId,y:e.clientY,dy:0,t:performance.now()};
-  lyrGrip.setPointerCapture(e.pointerId);lyrEl.classList.add("drag");
+  if(lyrDrag||(e.pointerType==="mouse"&&e.button!==0))return;
+  const m=lyrMetrics();
+  lyrDrag={id:e.pointerId,m,x:e.clientX,y:e.clientY,d:0,t:performance.now(),start:lyrState,e0:lyrState==="full"?m.full:m.half};
+  lyrGrip.setPointerCapture(e.pointerId);playerEl.classList.add("dragging");lyrEl.classList.add("drag");lyrScrim.classList.add("drag");
 });
 lyrGrip.addEventListener("pointermove",e=>{
-  if(!lyrDrag||e.pointerId!==lyrDrag.id)return;
-  lyrDrag.dy=Math.max(0,e.clientY-lyrDrag.y);
-  lyrEl.style.transform=`translateY(${lyrDrag.dy}px)`;
+  const g=lyrDrag;if(!g||e.pointerId!==g.id)return;
+  g.d=g.m.desk?e.clientX-g.x:e.clientY-g.y; /* positif = papan mengecil */
+  const raw=g.e0-g.d,ext=Math.max(g.m.half,Math.min(g.m.full,raw)),over=Math.max(0,g.m.half-raw);
+  setLyrExtent(g.m,ext,over?Math.min(1,over/g.m.half):0);
+  lyrEl.style.transform=over?(g.m.desk?`translateX(${over}px)`:`translateY(${over}px)`):"";
+  g.over=over;g.max=Math.max(g.max||0,Math.abs(g.d));
 });
 function endLyrDrag(e,cancelled){
-  if(!lyrDrag||e.pointerId!==lyrDrag.id)return;
-  const {dy,t}=lyrDrag,speed=dy/Math.max(1,performance.now()-t);
-  lyrDrag=null;lyrEl.classList.remove("drag");lyrEl.style.transform="";
-  if(!cancelled&&(dy<6||dy>lyrEl.offsetHeight*0.25||speed>0.6))closeLyrics();
+  const g=lyrDrag;if(!g||e.pointerId!==g.id)return;
+  lyrDrag=null;playerEl.classList.remove("dragging");lyrEl.classList.remove("drag");lyrScrim.classList.remove("drag");
+  const speed=g.d/Math.max(1,performance.now()-g.t),size=g.m.half,over=g.over||0;
+  let next=g.start;
+  if(cancelled)next=g.start;
+  else if((g.max||0)<6)next=g.start==="full"?"half":"close";
+  else if(over>0)next=(over>size*0.25||speed>0.6)?"close":"half";
+  else if(g.start==="half")next=(-g.d>40||speed<-0.5)?"full":"half";
+  else next=(g.d>40||speed>0.5)?"half":"full";
+  if(next==="close"){closeLyrics()}else setLyrState(next,false);
 }
 lyrGrip.addEventListener("pointerup",e=>endLyrDrag(e,false));
 lyrGrip.addEventListener("pointercancel",e=>endLyrDrag(e,true));
-lyrGrip.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "||e.key==="Escape"){e.preventDefault();closeLyrics()}});
+lyrScrim.addEventListener("click",()=>{if(lyrState==="full")setLyrState("half",false)});
+lyrGrip.addEventListener("keydown",e=>{
+  const up=e.key==="ArrowUp"||e.key==="ArrowLeft",down=e.key==="ArrowDown"||e.key==="ArrowRight";
+  if(up){e.preventDefault();setLyrState("full",false)}
+  else if(down){e.preventDefault();lyrState==="full"?setLyrState("half",false):closeLyrics()}
+  else if(e.key==="Enter"||e.key===" "){e.preventDefault();lyrState==="full"?setLyrState("half",false):closeLyrics()}
+  else if(e.key==="Escape"){e.preventDefault();closeLyrics()}
+});
 addEventListener("resize",()=>{if(lyrOpen)placeLyrics()});
 document.addEventListener("click",e=>{const c=e.target.closest("[data-p]");if(c)play(+c.dataset.p)});
 $("#shuffle").onclick=()=>play(Math.random()*S.length|0);
@@ -631,7 +692,7 @@ au.onerror=()=>{if(!au.getAttribute("src"))return;renderStop();
     setTimeout(()=>{au.src=audioSrc(idx)+"?r="+Date.now();if(keep>2)au.addEventListener("loadedmetadata",()=>{au.currentTime=keep},{once:true});aplay()},1200);return}
   playing=false;draw();
   if(++auFail>3){toast("Server musik tidak merespons. Cek YTM_API");return}
-  toast("Lagu ini tidak bisa diputar, lanjut");setTimeout(()=>play(idx+1),1500)};
+  toast("Lagu ini tidak bisa diputar, lanjut");setTimeout(()=>{noPush=true;play(idx+1)},1500)};
 
 const ytSearch=q=>ytmSearch(q,20);
 function videoMatchesTitle(title,video){

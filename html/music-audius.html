@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&display=swap">
-<link rel="stylesheet" href="music-audius.css?v=27">
+<link rel="stylesheet" href="music-audius.css?v=30">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
@@ -92,7 +92,7 @@
 <section class="friends-view" id="friendsView" aria-label="Halaman Teman"></section>
 <!-- MINI PLAYER -->
 <div class="mini" id="mini" role="button" tabindex="0"><div class="cv" id="mCv"></div><div class="t"><b id="mT"></b><small id="mA"></small></div>
-  <button class="mb" id="mPrev" aria-label="Sebelumnya"><svg class="i f" aria-hidden="true"><use href="#i-skip-back"/></svg></button><button class="mb" id="mPlay" aria-label="Putar atau jeda"><svg class="i f" aria-hidden="true"><use href="#i-play"/></svg></button><button class="mb" id="mNext" aria-label="Berikutnya"><svg class="i f" aria-hidden="true"><use href="#i-skip-forward"/></svg></button></div>
+  <button class="mb off" id="mPrev" aria-label="Sebelumnya" aria-hidden="true" tabindex="-1" disabled><svg class="i f" aria-hidden="true"><use href="#i-skip-back"/></svg></button><button class="mb" id="mPlay" aria-label="Putar atau jeda"><svg class="i f" aria-hidden="true"><use href="#i-play"/></svg></button><button class="mb" id="mNext" aria-label="Berikutnya"><svg class="i f" aria-hidden="true"><use href="#i-skip-forward"/></svg></button></div>
 
 <nav class="nav" data-active="home">
   <button data-go="home" class="on" aria-current="page" aria-controls="s-home"><i><svg class="i" aria-hidden="true"><use href="#i-home"/></svg></i>Beranda</button>
@@ -105,15 +105,20 @@
   <div class="ptop"><button class="ibtn" id="pClose" style="background:var(--surf)" aria-label="Tutup"><svg class="i" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
     <div class="tog"><button id="coverMode" class="active" aria-label="Cover" title="Cover: jeda video" aria-pressed="true"><svg class="i" aria-hidden="true"><use href="#i-music"/></svg></button><button id="videoMode" aria-label="Video" title="Video YouTube" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#i-video"/></svg></button></div>
   </div>
-  <div class="art" id="art"></div>
-  <div id="ytWrap" style="display:none;width:100%;aspect-ratio:16/9;border-radius:22px;overflow:hidden;background:#000"><div id="ytp" style="width:100%;height:100%"></div></div>
-  <div class="info"><div><h3 id="pT"></h3><p id="pA"></p></div>
-    <div class="pill"><button id="share" aria-label="Bagikan"><svg class="i" aria-hidden="true"><use href="#i-share"/></svg></button><button id="like" aria-label="Suka"><svg class="i" aria-hidden="true"><use href="#i-heart"/></svg></button></div></div>
-  <div class="prog"><div class="track" id="track" role="slider" tabindex="0" aria-label="Posisi lagu" aria-valuemin="0" aria-valuemax="233" aria-valuenow="0"><b id="fill"></b></div><div class="times"><span id="cur">0:00</span><span id="dur">3:53</span></div></div>
-  <div class="ctl"><button class="side" id="pPrev" aria-label="Sebelumnya"><svg class="i f" aria-hidden="true"><use href="#i-skip-back"/></svg></button><button class="main" id="pPlay"><span id="pIc"><svg class="i f" aria-hidden="true"><use href="#i-play"/></svg></span><span id="pTx">Putar</span></button><button class="side" id="pNext" aria-label="Berikutnya"><svg class="i f" aria-hidden="true"><use href="#i-skip-forward"/></svg></button></div>
+  <div class="stage" id="stage">
+    <div class="art" id="art"></div>
+    <div id="ytWrap" style="display:none;width:100%;aspect-ratio:16/9;border-radius:22px;overflow:hidden;background:#000"><div id="ytp" style="width:100%;height:100%"></div></div>
+    <div class="info"><div class="ttl"><h3 id="pT"></h3><p id="pA"></p></div>
+      <div class="pill"><button id="share" aria-label="Bagikan"><svg class="i" aria-hidden="true"><use href="#i-share"/></svg></button><button id="like" aria-label="Suka"><svg class="i" aria-hidden="true"><use href="#i-heart"/></svg></button></div></div>
+    <div class="dock" id="dock">
+      <div class="prog"><div class="track" id="track" role="slider" tabindex="0" aria-label="Posisi lagu" aria-valuemin="0" aria-valuemax="233" aria-valuenow="0"><b id="fill"></b></div><div class="times"><span id="cur">0:00</span><span id="dur">3:53</span></div></div>
+      <div class="ctl"><button class="side off" id="pPrev" aria-label="Sebelumnya" aria-hidden="true" tabindex="-1" disabled><svg class="i f" aria-hidden="true"><use href="#i-skip-back"/></svg></button><button class="side skip" id="pBack" aria-label="Mundur 10 detik"><svg class="i" aria-hidden="true"><use href="#i-rotate-ccw"/></svg><b aria-hidden="true">10</b></button><button class="main" id="pPlay"><span id="pIc"><svg class="i f" aria-hidden="true"><use href="#i-play"/></svg></span><span id="pTx">Putar</span></button><button class="side skip fwd" id="pFwd" aria-label="Maju 10 detik"><svg class="i" aria-hidden="true"><use href="#i-rotate-ccw"/></svg><b aria-hidden="true">10</b></button><button class="side" id="pNext" aria-label="Berikutnya"><svg class="i f" aria-hidden="true"><use href="#i-skip-forward"/></svg></button></div>
+    </div>
+  </div>
   <div class="tools"><button id="lyrBtn" aria-label="Lirik" aria-expanded="false" aria-controls="lyr"><svg class="i" aria-hidden="true"><use href="#i-lyrics"/></svg></button><button aria-label="Mode malam"><svg class="i" aria-hidden="true"><use href="#i-moon"/></svg></button><button id="shufB" aria-label="Acak"><svg class="i" aria-hidden="true"><use href="#i-shuffle"/></svg></button><button aria-label="Ubah"><svg class="i" aria-hidden="true"><use href="#i-pencil"/></svg></button><button id="repB" aria-label="Ulang"><svg class="i" aria-hidden="true"><use href="#i-repeat"/></svg></button><button id="moreB" aria-label="Lainnya"><svg class="i" aria-hidden="true"><use href="#i-more"/></svg></button></div>
+  <div class="lyr-scrim" id="lyrScrim"></div>
   <div class="lyr" id="lyr" role="dialog" aria-label="Lirik lagu" aria-hidden="true">
-    <div class="lyr-grip" id="lyrGrip" role="button" tabindex="0" aria-label="Tutup lirik"><i></i></div>
+    <div class="lyr-grip" id="lyrGrip" role="button" tabindex="0" aria-label="Geser untuk memperbesar atau menutup lirik"><i></i></div>
     <div class="lyr-view"><div class="lyr-body" id="lyrBody"></div><div class="lyr-fade t"></div><div class="lyr-fade b"></div></div>
   </div>
 </div>
@@ -129,6 +134,6 @@
 <div class="toast" id="toast"></div>
 </div>
 
-<script src="music-audius.js?v=27"></script>
+<script src="music-audius.js?v=30"></script>
 </body>
 </html>

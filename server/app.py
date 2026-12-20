@@ -640,5 +640,13 @@ def static_files(path):
     return send_from_directory(STATIC_DIR, path)
 
 
+@app.after_request
+def no_cache_pages(resp):
+    """Halaman, CSS, dan JS selalu diambil ulang supaya perubahan langsung terlihat."""
+    if request.path == "/" or request.path.endswith((".html", ".css", ".js")):
+        resp.headers["Cache-Control"] = "no-cache, must-revalidate"
+    return resp
+
+
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 8080)))
