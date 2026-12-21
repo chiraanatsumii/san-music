@@ -48,8 +48,3 @@
 ## Lain-lain
 - Versi file naik ke `?v=29` pada CSS dan JS agar browser memuat yang baru.
 - Bagian lain tidak diubah.
-
-## Liquid glass + tema otomatis
-- Liquid glass dipasang dengan nilai tetap di `html/liquid-glass.js`.
-- Warna situs diambil dari gambar tema (`html/theme.js`).
-- Tulisan "Tema" di bawah ikon palet dihapus.

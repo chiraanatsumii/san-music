@@ -12,8 +12,8 @@ const YTM_API="";
 const APIBASE=String(YTM_API||document.querySelector('meta[name="music-api-base"]')?.content||"").trim().replace(/\/+$/,"");
 const streamUrl=id=>`${APIBASE}/api/stream/${encodeURIComponent(id)}`;
 const au=new Audio();au.preload="none";
-const pal=[["var(--acc2)","var(--acc)"],["var(--acc)","var(--surf2)"],["var(--acc2)","var(--surf)"],["var(--acc)","var(--bg2)"]];
-const cover=(i,t)=>ART[i]?`style="background:url('${ART[i]}') center/cover;color:transparent;text-shadow:none"`:`style="background:linear-gradient(135deg,${pal[i%4][0]},${pal[i%4][1]})"`;
+const pal=[["#f6c06a","#d9541e"],["#ffb37a","#7a2e12"],["#ffd08a","#b5461a"],["#e8863a","#4a1f0e"],["#f2a65a","#8c3b17"],["#ff9a4d","#5a2410"],["#ffcf99","#c2611f"],["#d9772f","#35170a"]];
+const cover=(i,t)=>ART[i]?`style="background:url('${ART[i]}') center/cover;color:transparent;text-shadow:none"`:`style="background:linear-gradient(135deg,${pal[i%8][0]},${pal[i%8][1]})"`;
 const S=[
  ["(Nice Dream)","Radiohead","17 jt"],["Negoro Angin","Denny Caknan","170 jt"],["Teh Hijau","Tulus","274 jt"],["Dunia Yang Nanti","Raim Laode","162 jt"],
  ["Favorite Girl","Justin Bieber","503 jt"],["Hannah Montana","Rex Orange County","3,2 jt"],["Amnesia","Ajeng Febria","793 rb"],["Shape of My Heart","Backstreet Boys","793 jt"],
@@ -53,7 +53,7 @@ function load(i){
   $("#mCv").outerHTML=`<div class="cv" id="mCv" ${cover(idx)}>${ini(s[0])}</div>`;
   $("#mT").textContent=s[0];$("#mA").textContent=s[1];$("#pT").textContent=s[0];$("#pA").textContent=s[1];
   const A=ART[idx];$("#art").innerHTML=A?"":(idx===0?`<em>RADIOHEAD<small>the bends</small></em>`:ini(s[0]));
-  $("#art").style.background=A?`url('${A}') center/cover`:(idx===0?"":`linear-gradient(135deg,${pal[idx%4][0]},${pal[idx%4][1]})`);
+  $("#art").style.background=A?`url('${A}') center/cover`:(idx===0?"":`linear-gradient(135deg,${pal[idx%8][0]},${pal[idx%8][1]})`);
   $("#shCv").outerHTML=`<div class="cv sm" id="shCv" ${cover(idx)}>${ini(s[0])}</div>`;
   $("#shT").textContent=s[0];$("#shA").textContent=s[1];$("#shA2").innerHTML=`Lihat artis<br><small style="color:var(--mut)">${s[1]}</small>`;
   updateLikeButton();draw();
@@ -555,7 +555,7 @@ $("#qx").onclick=()=>{$("#q").value="";renderSearch();$("#q").focus()};
 $("#sBody").onclick=e=>{const ch=e.target.closest(".chip[data-f]");if(ch){const f=ch.dataset.f;$$("#sBody .chip").forEach(x=>x.classList.toggle("sel",x===ch));const L=$("#secLagu"),A=$("#secAlbum");if(L)L.style.display=f==="album"?"none":"";if(A)A.style.display=f==="lagu"?"none":"";return}const h=e.target.closest("[data-q]");if(h){$("#q").value=h.dataset.q;results(h.dataset.q)}};
  
 /* LIBRARY */
-const lib=[["Disukai","Lagu favorit","linear-gradient(135deg,#ff5a7a,#c2185b)",icon("heart",1),"#7a1233"],["Tercache","Lagu di-cache","linear-gradient(135deg,var(--acc2),var(--acc))",icon("refresh"),"#3a1a08"]];
+const lib=[["Disukai","Lagu favorit","linear-gradient(135deg,#ff5a7a,#c2185b)",icon("heart",1),"#7a1233"],["Tercache","Lagu di-cache","linear-gradient(135deg,#d9b36a,#a05a2a)",icon("refresh"),"#3a1a08"]];
 function libR(grid){
   $("#libGrid").className=grid?"vgrid":"vgrid vlist";$("#libGrid").style.gridTemplateColumns=grid?"":"1fr";
   $("#libGrid").innerHTML=lib.map((l,n)=>`<div class="card" data-l="${n}" tabindex="0"><div class="cv ${grid?"":"sm"}" style="background:${l[2]};color:${l[4]};font-size:${grid?38:22}px;text-shadow:none">${l[3]}</div><div style="min-width:0"><p>${l[0]}</p><small>${n===0?`${likedTracks.length} lagu`:l[1]}</small></div></div>`).join("");
@@ -620,10 +620,6 @@ function applyFilter(f){
 }
 $("#moods").onclick=$("#genres").onclick=e=>{const c=e.target.closest("[data-f]");if(c)applyFilter(c.dataset.f)};
 chipsR();
-<<<<<<< HEAD
-=======
-Theme.from("img/bg-home.jpg");
->>>>>>> e12b8f3 (halo)
 /* latar beranda kustom (Tema): pilih foto, otomatis digelapkan + diburamkan lewat CSS */
 const BG_KEY="musik-coklat-home-bg";
 function applyHomeBg(url){
@@ -631,10 +627,6 @@ function applyHomeBg(url){
   if(url)h.style.setProperty("--home-bg",`url("${url}")`);else h.style.removeProperty("--home-bg");
   h.classList.toggle("custom",!!url);
   $("#bgReset").style.display=url?"":"none";
-<<<<<<< HEAD
-=======
-  if(!url)Theme.from("img/bg-home.jpg");
->>>>>>> e12b8f3 (halo)
 }
 try{localStorage.removeItem(BG_KEY)}catch(error){console.error(error)} /* latar kustom tidak disimpan: tiap dibuka selalu foto bawaan */
 $("#themeBtn").onclick=()=>{if($("#hbg").classList.contains("custom")){applyHomeBg("");toast("Latar dikembalikan")}else $("#bgFile").click()};
@@ -645,11 +637,7 @@ $("#bgFile").onchange=e=>{
     const m=Math.min(1,900/Math.max(img.width,img.height)),c=document.createElement("canvas");
     c.width=Math.round(img.width*m);c.height=Math.round(img.height*m);
     c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(obj);
-<<<<<<< HEAD
     const data=c.toDataURL("image/jpeg",.8);applyHomeBg(data);toast("Latar beranda diganti");
-=======
-    const data=c.toDataURL("image/jpeg",.8);applyHomeBg(data);Theme.from(data);toast("Latar beranda diganti");
->>>>>>> e12b8f3 (halo)
   };
   img.onerror=()=>{URL.revokeObjectURL(obj);toast("Gambar tidak bisa dibuka")};
   img.src=obj;
