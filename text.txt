@@ -1,0 +1,36 @@
+{
+ "pill": {
+  "bezel": 12,
+  "refraction": 30,
+  "blur": 0.5,
+  "glass": 2.5,
+  "saturate": 2.1,
+  "specular": 1,
+  "rim": 0.8,
+  "glow": 0.8,
+  "dispersion": 0.1,
+  "magnify": 0.18,
+  "brightness": 0.84
+ },
+ "mini": {
+  "bezel": 52,
+  "refraction": 32,
+  "blur": 0,
+  "saturate": 1.9,
+  "dispersion": 0.03,
+  "magnify": 0.16,
+  "glass": 2.5
+ },
+ "dock": {
+  "bezel": 38,
+  "refraction": 75,
+  "blur": 0,
+  "saturate": 1,
+  "specular": 0.3,
+  "dispersion": 0.08,
+  "glass": 1.55,
+  "brightness": 1.16,
+  "glow": 0.3,
+  "magnify": 0.07
+ }
+}
