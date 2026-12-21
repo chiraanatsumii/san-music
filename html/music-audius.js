@@ -630,8 +630,16 @@ function applyHomeBg(url){
   $("#bgReset").style.display=url?"":"none";
   if(!url)Theme.from("img/bg-home.jpg");
 }
-try{localStorage.removeItem(BG_KEY)}catch(error){console.error(error)} /* latar kustom tidak disimpan: tiap dibuka selalu foto bawaan */
-$("#themeBtn").onclick=()=>{if($("#hbg").classList.contains("custom")){applyHomeBg("");toast("Latar dikembalikan")}else $("#bgFile").click()};
+function saveHomeBg(url){
+  try{url?localStorage.setItem(BG_KEY,url):localStorage.removeItem(BG_KEY)}
+  catch(error){console.error(error);if(url)toast("Latar tidak bisa disimpan, penyimpanan browser penuh")}
+}
+/* pulihkan latar kustom setelah refresh (hilang hanya jika "Atur ulang" ditekan) */
+try{
+  const savedBg=localStorage.getItem(BG_KEY);
+  if(savedBg){applyHomeBg(savedBg);Theme.from(savedBg)}
+}catch(error){console.error(error)}
+$("#themeBtn").onclick=()=>{if($("#hbg").classList.contains("custom")){applyHomeBg("");saveHomeBg("");toast("Latar dikembalikan")}else $("#bgFile").click()};
 $("#bgFile").onchange=e=>{
   const file=e.target.files[0];e.target.value="";if(!file)return;
   const img=new Image(),obj=URL.createObjectURL(file);
@@ -639,12 +647,12 @@ $("#bgFile").onchange=e=>{
     const m=Math.min(1,900/Math.max(img.width,img.height)),c=document.createElement("canvas");
     c.width=Math.round(img.width*m);c.height=Math.round(img.height*m);
     c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(obj);
-    const data=c.toDataURL("image/jpeg",.8);applyHomeBg(data);Theme.from(data);toast("Latar beranda diganti");
+    const data=c.toDataURL("image/jpeg",.8);applyHomeBg(data);Theme.from(data);saveHomeBg(data);toast("Latar beranda diganti");
   };
   img.onerror=()=>{URL.revokeObjectURL(obj);toast("Gambar tidak bisa dibuka")};
   img.src=obj;
 };
-$("#bgReset").onclick=()=>{applyHomeBg("");toast("Latar dikembalikan")};
+$("#bgReset").onclick=()=>{applyHomeBg("");saveHomeBg("");toast("Latar dikembalikan")};
 $("#homeReset").onclick=()=>{
   act=null;
   $("#s-home").classList.remove("filtered");
