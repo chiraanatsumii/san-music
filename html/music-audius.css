@@ -1,5 +1,5 @@
 :root{
-  --bg-rgb:28,14,7;--surf-rgb:61,31,17;--txt-rgb:247,230,216;--acc-rgb:255,140,66;
+  --bg-rgb:28,14,7;--surf-rgb:61,31,17;--txt-rgb:247,230,216;--acc-rgb:255,140,66;--cream:var(--acc);
   --bg:#1c0e07;--bg2:#2a1409;--surf:#3d1f11;--surf2:#52291a;--chip:#4a2616;
   --acc:#ff8c42;--acc2:#ffb37a;--on-acc:#3a1500;--txt:#f7e6d8;--mut:#c9a68e;
   color-scheme:dark;box-sizing:border-box;
@@ -302,3 +302,16 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc2);outline-o
 @media(min-width:900px){
   .player.lyr-open .dock{position:absolute;left:0;right:0;margin:0 auto;bottom:22px;width:min(560px,calc(100% - 48px));z-index:17;padding:16px 18px 16px;border-radius:32px;transform:translateY(calc(var(--hide,0) * (100% + 40px)));transition:transform .4s cubic-bezier(.2,.8,.2,1);background:var(--lg-spec-dock,none),linear-gradient(145deg,rgba(var(--acc-rgb),.16),rgba(var(--bg-rgb),.3));background-size:100% 100%,auto;background-repeat:no-repeat;-webkit-backdrop-filter:var(--lg-bf-dock,blur(18px) saturate(1.5));backdrop-filter:var(--lg-bf-dock,blur(18px) saturate(1.5));box-shadow:0 14px 44px rgba(0,0,0,.45);animation:dockUp .42s cubic-bezier(.2,.8,.2,1) both}
 }
+/* pengaman: foto latar selalu di belakang isi beranda */
+#s-home{isolation:isolate}
+#s-home>.hbg{position:absolute;z-index:-1;height:640px;overflow:hidden}
+/* pemutar penuh: kaca tembus pandang, isi di belakangnya terlihat */
+.player{background:var(--lg-spec-player,none),linear-gradient(rgba(var(--bg-rgb),.16),rgba(var(--bg-rgb),.34));background-size:100% 100%,auto;background-repeat:no-repeat;-webkit-backdrop-filter:var(--lg-bf-player,saturate(1.6) brightness(.7));backdrop-filter:var(--lg-bf-player,saturate(1.6) brightness(.7));text-shadow:0 1px 3px rgba(0,0,0,.85)}
+/* Safari/Firefox tidak punya refraksi: beri sedikit buram agar teks terbaca */
+.lg-fallback .player{-webkit-backdrop-filter:blur(10px) brightness(.7);backdrop-filter:blur(10px) brightness(.7)}
+.player #pClose{background:rgba(255,255,255,.14)!important}
+.player .pill button,.player .ctl .side,.player .tools button{background:rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
+.player .track{background:rgba(255,255,255,.2)}
+.player .ctl .main{text-shadow:none}
+/* bar bawah disembunyikan saat pemutar terbuka agar tidak menumpuk di balik kaca */
+.app:has(>.player.open)>:is(.mini,.nav),.app:has(>.player.open) #shuffle{visibility:hidden;transition:visibility 0s .3s}

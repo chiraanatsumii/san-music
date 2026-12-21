@@ -37,6 +37,7 @@ const defaults={blur:1.2,refraction:20,bezel:20,glass:1.5,saturate:1.7,brightnes
 const targets={
   pill:{label:"Kapsul tab",el:".nav",prop:"pill",cfg:{bezel:11,refraction:22,blur:0,glass:2.5,saturate:2.1,specular:1,rim:.8,glow:.4,dispersion:.02,magnify:.06,brightness:.95},size:()=>({w:76,h:62,r:31})},
   mini:{label:"Bar mini player",el:"#mini",prop:"mini",cfg:{bezel:52,refraction:32,blur:0,saturate:1.9,dispersion:.03,magnify:.16,glass:2.5},size:e=>({w:e.offsetWidth,h:e.offsetHeight,r:e.offsetHeight/2})},
+  player:{label:"Pemutar penuh",el:"#player",prop:"player",cfg:{bezel:52,refraction:32,blur:2.5,saturate:1.9,dispersion:.03,magnify:.16,glass:2.5,brightness:.7},size:e=>({w:e.offsetWidth,h:e.offsetHeight,r:0})},
   dock:{label:"Bar kontrol laptop",el:"#dock",prop:"dock",cfg:{bezel:38,refraction:75,blur:0,saturate:1,specular:.3,dispersion:.08,glass:1.55,brightness:1.16,glow:.3,magnify:.07},size:e=>({w:e.offsetWidth,h:e.offsetHeight,r:32})}
 };
 try{const sv=JSON.parse(localStorage.getItem("lg.cfg2")||"{}");for(const n in sv)if(targets[n])Object.assign(targets[n].cfg,sv[n])}catch(e){}
@@ -170,7 +171,7 @@ window.LiquidGlass={tune,
   refresh
 };
 document.documentElement.classList.add(supported?"lg-on":"lg-fallback");
-if(window.ResizeObserver){const ro=new ResizeObserver(refresh);["#mini","#dock"].forEach(q=>{const m=document.querySelector(q);if(m)ro.observe(m)})}
+if(window.ResizeObserver){const ro=new ResizeObserver(refresh);["#mini","#dock","#player"].forEach(q=>{const m=document.querySelector(q);if(m)ro.observe(m)})}
 if(q.get("lg.tune"))tune();
 addEventListener("resize",refresh);
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(refresh);
