@@ -4,11 +4,11 @@
    hasilnya dibuat jadi "peta pergeseran" (gambar kecil) yang dipakai filter SVG
    feDisplacementMap lewat backdrop-filter. Hasilnya: isi di belakang kapsul
    benar-benar dibelokkan di tepinya, ditambah kilau tepi (specular).
-
+ 
    Didukung: browser Chromium (Chrome, Edge, Brave, Opera, Samsung Internet) di Android/PC.
    Safari dan Firefox belum bisa url() di backdrop-filter, jadi otomatis jatuh ke
    kaca buram biasa (blur + saturasi), tampilan tetap rapi.
-
+ 
    MENGATUR dari JS / konsol:
      LiquidGlass.set({refraction:30})            -> semua kaca
      LiquidGlass.set({blur:4}, "mini")           -> hanya bar mini player
@@ -17,7 +17,7 @@
                       ?lg.pill.refraction=50               (hanya kapsul tab)
    PANEL GESER: buka alamat dengan ?lg.tune=1 lalu atur dengan slider (lihat PANDUAN-LIQUID-GLASS.md).
    Nama kaca: "pill" (kapsul tab), "mini" (bar mini player), "dock" (bar kontrol laptop).
-
+ 
    Parameter:
      blur        buram latar di dalam kaca (px)          0 - 12
      refraction  kekuatan pembelokan di tepi (px)        0 - 60
@@ -38,6 +38,7 @@ const targets={
   pill:{label:"Kapsul tab",el:".nav",prop:"pill",cfg:{bezel:11,refraction:22,blur:0,glass:2.5,saturate:2.1,specular:1,rim:.8,glow:.4,dispersion:.02,magnify:.06,brightness:.95},size:()=>({w:76,h:62,r:31})},
   mini:{label:"Bar mini player",el:"#mini",prop:"mini",cfg:{bezel:52,refraction:32,blur:0,saturate:1.9,dispersion:.03,magnify:.16,glass:2.5},size:e=>({w:e.offsetWidth,h:e.offsetHeight,r:e.offsetHeight/2})},
   player:{label:"Pemutar penuh",el:"#player",prop:"player",cfg:{bezel:52,refraction:32,blur:2.5,saturate:1.9,dispersion:.03,magnify:.16,glass:2.5,brightness:.7},size:e=>({w:e.offsetWidth,h:e.offsetHeight,r:0})},
+  friends:{label:"Halaman Teman",el:"#friendsView",prop:"friends",cfg:{bezel:52,refraction:32,blur:14,saturate:1.8,dispersion:.03,magnify:.08,glass:2.5,brightness:.7},size:e=>({w:e.offsetWidth,h:e.offsetHeight,r:0})},
   dock:{label:"Bar kontrol laptop",el:"#dock",prop:"dock",cfg:{bezel:38,refraction:75,blur:0,saturate:1,specular:.3,dispersion:.08,glass:1.55,brightness:1.16,glow:.3,magnify:.07},size:e=>({w:e.offsetWidth,h:e.offsetHeight,r:32})}
 };
 try{const sv=JSON.parse(localStorage.getItem("lg.cfg2")||"{}");for(const n in sv)if(targets[n])Object.assign(targets[n].cfg,sv[n])}catch(e){}
@@ -47,12 +48,12 @@ const brands=(navigator.userAgentData&&navigator.userAgentData.brands||[]).map(b
 const chromium=/Chromium/.test(brands)||(/Chrome\/\d+/.test(ua)&&!/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua));
 const q=new URLSearchParams(location.search);
 const supported=chromium&&q.get("lg.mode")!=="blur"&&window.CSS&&CSS.supports("backdrop-filter","url(#a)");
-
+ 
 const svg=document.createElementNS(NS,"svg");
 svg.setAttribute("width","0");svg.setAttribute("height","0");svg.setAttribute("aria-hidden","true");
 svg.style.cssText="position:absolute;width:0;height:0;pointer-events:none";
 const defs=document.createElementNS(NS,"defs");svg.appendChild(defs);document.body.appendChild(svg);
-
+ 
 /* tabel pembelokan: profil tinggi tepi "squircle" -> kemiringan -> sudut bias (Snell) */
 function profile(n){
   const N=256,out=new Float32Array(N+1);let mx=0;
@@ -98,7 +99,7 @@ function build(w,h,r,c){
   return{map:dm.toDataURL("image/png"),spec:sp.toDataURL("image/png")};
 }
 function el(n,a){const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);return e}
-
+ 
 function apply(name){
   const t=targets[name],host=document.querySelector(t.el);if(!host)return;
   const s=t.size(host);if(!(s.w>2&&s.h>2))return;
@@ -130,14 +131,14 @@ function apply(name){
 }
 let timer=0;
 function refresh(){clearTimeout(timer);timer=setTimeout(()=>Object.keys(targets).forEach(apply),30)}
-
+ 
 /* nilai dari alamat: ?lg.refraction=30 */
 q.forEach((v,k)=>{
   if(!k.startsWith("lg.")||k==="lg.mode"||k==="lg.tune")return;
   const n=parseFloat(v),p=k.slice(3).split(".");if(isNaN(n))return;
   if(p.length===2&&targets[p[0]])targets[p[0]].cfg[p[1]]=n;else defaults[p[0]]=n;
 });
-
+ 
 /* PANEL PENGATUR: buka dengan ?lg.tune=1 di alamat, atau LiquidGlass.tune() */
 const PARAMS=[["blur","Buram latar",0,12,.1],["refraction","Refraksi (kekuatan bias)",0,80,1],["bezel","Lebar tepi lengkung",4,60,1],["glass","Indeks bias kaca",1,2.5,.05],["saturate","Saturasi warna",.5,3,.05],["brightness","Kecerahan",.6,1.6,.02],["specular","Kilau tepi",0,1.5,.05],["rim","Tebal kilau (px)",.4,6,.1],["glow","Pendar tepi",0,1.5,.05],["dispersion","Dispersi warna (pelangi)",0,.4,.01],["magnify","Pembesaran tengah",0,.5,.01]];
 function tune(){
@@ -171,7 +172,7 @@ window.LiquidGlass={tune,
   refresh
 };
 document.documentElement.classList.add(supported?"lg-on":"lg-fallback");
-if(window.ResizeObserver){const ro=new ResizeObserver(refresh);["#mini","#dock","#player"].forEach(q=>{const m=document.querySelector(q);if(m)ro.observe(m)})}
+if(window.ResizeObserver){const ro=new ResizeObserver(refresh);["#mini","#dock","#player","#friendsView"].forEach(q=>{const m=document.querySelector(q);if(m)ro.observe(m)})}
 if(q.get("lg.tune"))tune();
 addEventListener("resize",refresh);
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(refresh);
