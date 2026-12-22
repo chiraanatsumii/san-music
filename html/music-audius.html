@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&display=swap">
-<link rel="stylesheet" href="music-audius.css?v=53">
+<link rel="stylesheet" href="music-audius.css?v=60">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
@@ -137,8 +137,24 @@
 <div class="toast" id="toast"></div>
 </div>
  
-<script src="theme.js?v=53"></script>
-<script src="liquid-glass.js?v=53"></script>
-<script src="music-audius.js?v=53"></script>
+<script>
+/* kotak pemberitahuan: muncul hanya kalau ada file/kode yang gagal jalan */
+(function(){
+  function show(t){
+    var b=document.getElementById("errbox");
+    if(!b){b=document.createElement("pre");b.id="errbox";b.style.cssText="position:fixed;left:8px;right:8px;top:8px;z-index:999999;margin:0;padding:12px;max-height:45vh;overflow:auto;white-space:pre-wrap;word-break:break-all;background:#b00020;color:#fff;font:13px/1.4 monospace;border-radius:12px";document.body.appendChild(b)}
+    b.textContent+=t+"\n";
+  }
+  addEventListener("error",function(e){
+    var el=e.target;
+    if(el&&el.tagName==="SCRIPT")show("GAGAL DIMUAT: "+el.src);
+    else if(e.message)show("ERROR: "+e.message+" ("+String(e.filename).split("/").pop()+" baris "+e.lineno+")");
+  },true);
+})();
+</script>
+<script src="theme.js?v=60"></script>
+<script src="liquid-glass.js?v=60"></script>
+<script src="music-audius.js?v=60"></script>
 </body>
 </html>
+ 
