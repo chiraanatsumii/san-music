@@ -440,8 +440,8 @@ function openSection(sourceId,title){
 /* isi "About Us": ubah nama, kata-kata, atau foto di sini.
    Foto ada di folder img; kalau "foto" dihapus, dipakai foto profil GitHub. */
 const ABOUT=[
-  {user:"chiraanatsumii",foto:"img/chira.jpg",text:"p"},
-  {user:"anotheroom1",foto:"img/anotheroom.jpg",text:"anj44"},
+  {user:"chiraanatsumii",foto:"img/chira.jpg",text:"lier"},
+  {user:"anotheroom1",foto:"img/anotheroom.jpg",text:"anj###"},
   {user:"sran42435-lgtm",foto:"img/sran.jpg",text:"masukan teks"}
 ];
 function aboutSection(){
