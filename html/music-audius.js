@@ -440,9 +440,9 @@ function openSection(sourceId,title){
 /* isi "About Us": ubah nama, kata-kata, atau foto di sini.
    Foto ada di folder img; kalau "foto" dihapus, dipakai foto profil GitHub. */
 const ABOUT=[
-  {user:"chiraanatsumii",foto:"img/chira.jpg",text:"Bagian dari tim Musik Coklat."},
-  {user:"anotheroom1",foto:"img/anotheroom.jpg",text:"Bagian dari tim Musik Coklat."},
-  {user:"sran42435-lgtm",foto:"img/sran.jpg",text:"Bagian dari tim Musik Coklat."}
+  {user:"chiraanatsumii",foto:"img/chira.jpg",text:"masukan teks"},
+  {user:"anotheroom1",foto:"img/anotheroom.jpg",text:"masukan teks"},
+  {user:"sran42435-lgtm",foto:"img/sran.jpg",text:"masukan teks"}
 ];
 function aboutSection(){
   const box=document.createElement("div");
