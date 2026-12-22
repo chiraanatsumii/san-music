@@ -285,10 +285,10 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc2);outline-o
 .mini #mPlay{background:var(--cream);color:var(--on-acc);width:44px;height:44px}
 .mini #mPlay .i{width:20px;height:20px}
  
-
+ 
 /* latar beranda bawaan */
 .hbg::before{background-image:var(--home-bg,url("img/bg-home.jpg"));background-size:cover;background-position:center;filter:blur(2px) brightness(.5) saturate(1.1)}
-
+ 
 /* ===== LIQUID GLASS ===== */
 .screen{inset:0}
 .nav{-webkit-backdrop-filter:none;backdrop-filter:none}
@@ -315,3 +315,25 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc2);outline-o
 .player .ctl .main{text-shadow:none}
 /* bar bawah disembunyikan saat pemutar terbuka agar tidak menumpuk di balik kaca */
 .app:has(>.player.open)>:is(.mini,.nav),.app:has(>.player.open) #shuffle{visibility:hidden;transition:visibility 0s .3s}
+/* ===== HALAMAN TEMAN: liquid glass + About Us ===== */
+.friends-view{background:var(--lg-spec-friends,none),linear-gradient(160deg,rgba(var(--acc-rgb),.14),rgba(var(--bg-rgb),.55));background-size:100% 100%,auto;background-repeat:no-repeat;-webkit-backdrop-filter:var(--lg-bf-friends,blur(22px) saturate(1.8) brightness(.7));backdrop-filter:var(--lg-bf-friends,blur(22px) saturate(1.8) brightness(.7));padding-bottom:120px;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.lg-fallback .friends-view{-webkit-backdrop-filter:blur(22px) saturate(1.8) brightness(.7);backdrop-filter:blur(22px) saturate(1.8) brightness(.7)}
+.friends-view .empty{padding:28px 24px;overflow-wrap:anywhere}
+.friends-view .empty a{color:var(--acc2)}
+.about{max-width:900px;margin:0 auto;padding:8px 18px}
+.about h2{font-size:24px;font-weight:700;margin-bottom:16px;text-align:center}
+.about-grid{display:grid;gap:14px}
+.about-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.about-card{display:flex;flex-direction:column;align-items:center;text-align:center;min-height:290px;padding:24px 14px 20px;border-radius:30px;background:linear-gradient(145deg,rgba(255,255,255,.18),rgba(255,255,255,.05));border:1px solid rgba(255,255,255,.2);box-shadow:inset 0 1px 1px rgba(255,255,255,.4),0 10px 28px rgba(0,0,0,.25)}
+.about-foto{position:relative;flex:none;width:min(130px,100%);aspect-ratio:1;border-radius:50%;overflow:hidden;display:grid;place-items:center;font-size:34px;font-weight:700;background:rgba(255,255,255,.16);border:3px solid rgba(255,255,255,.35)}
+.about-foto img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.about-card h3{max-width:100%;font-size:17px;font-weight:600;margin:18px 0 8px;overflow-wrap:anywhere}
+.about-card p{font-size:14px;line-height:1.5;opacity:.85}
+.about-card a{margin-top:auto;max-width:100%;font-size:13px;line-height:1.4;color:var(--acc2);text-decoration:underline;overflow-wrap:anywhere}
+.about-card p{margin-bottom:16px}
+.about-card:last-child:nth-child(odd){grid-column:1/-1;justify-self:center;width:calc(50% - 7px)}
+@media(min-width:700px){.about-grid{grid-template-columns:repeat(3,1fr)}.about-card{min-height:370px;padding:34px 24px 28px}.about-foto{width:170px;font-size:44px}.about-card h3{font-size:20px}.about-card:last-child:nth-child(odd){grid-column:auto;justify-self:stretch;width:auto}}
+/* Halaman Teman masuk dari kanan, keluar lagi ke kanan */
+.friends-view{display:block;visibility:hidden;transform:translateX(100%);transition:transform .45s cubic-bezier(.2,.8,.2,1),visibility 0s .45s}
+.friends-view.on{visibility:visible;transform:none;transition:transform .45s cubic-bezier(.2,.8,.2,1),visibility 0s}
+ 
