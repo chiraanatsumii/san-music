@@ -453,13 +453,13 @@ function openSection(sourceId,title){
 const ABOUT=[
   {user:"chiraanatsumii",foto:"img/chira.jpg",text:"lier"},
   {user:"anotheroom1",foto:"img/anotheroom.jpg",text:"ou shi :33:"},
-  {user:"sran42435-lgtm",foto:"img/sran.jpg",text:"masukan teks"}
+  {user:"sran42435-lgtm",foto:"img/sran.jpg?v=2",link:"https://github.com/deepmindofficial26-jpg",text:"masukan teks"}
 ];
 function aboutSection(){
   const box=document.createElement("div");
   box.className="about";
   box.innerHTML='<h2>About Us</h2><div class="about-grid">'+ABOUT.map(a=>{
-    const url=`https://github.com/${a.user}`,foto=a.foto||`${url}.png?size=300`;
+    const url=a.link||`https://github.com/${a.user}`,foto=a.foto||`${url}.png?size=300`;
     return `<article class="about-card"><span class="about-foto">${ini(a.user).toUpperCase()}<img src="${foto}" alt="Foto ${a.user}" onerror="this.remove()"></span><h3>${a.user}</h3><p>${a.text}</p><a href="${url}" target="_blank" rel="noopener noreferrer">${url}</a></article>`;
   }).join("")+'</div>';
   return box;
