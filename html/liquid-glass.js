@@ -38,7 +38,8 @@ const targets={
   pill:{label:"Kapsul tab",el:".nav",prop:"pill",cfg:{bezel:11,refraction:22,blur:0,glass:2.5,saturate:2.1,specular:1,rim:.8,glow:.4,dispersion:.02,magnify:.06,brightness:.95},size:()=>({w:76,h:62,r:31})},
   mini:{label:"Bar mini player",el:"#mini",prop:"mini",cfg:{bezel:52,refraction:32,blur:0,saturate:1.9,dispersion:.03,magnify:.16,glass:2.5},size:e=>({w:e.offsetWidth,h:e.offsetHeight,r:e.offsetHeight/2})},
   player:{label:"Pemutar penuh",el:"#player",prop:"player",cfg:{bezel:52,refraction:32,blur:2.5,saturate:1.9,dispersion:.03,magnify:.16,glass:2.5,brightness:.7},size:e=>({w:e.offsetWidth,h:e.offsetHeight,r:0})},
-  friends:{label:"Halaman Teman",el:"#friendsView",prop:"friends",cfg:{bezel:52,refraction:32,blur:14,saturate:1.8,dispersion:.03,magnify:.08,glass:2.5,brightness:.7},size:e=>({w:e.offsetWidth,h:e.offsetHeight,r:0})},
+  /* Halaman About Us/Teman cukup memakai kaca buram CSS (tanpa filter SVG penuh layar) agar ringan. */
+  friends:{label:"Halaman Teman",el:"#friendsView",prop:"friends",plain:true,cfg:{bezel:52,refraction:32,blur:14,saturate:1.8,dispersion:.03,magnify:.08,glass:2.5,brightness:.7},size:e=>({w:e.offsetWidth,h:e.offsetHeight,r:0})},
   dock:{label:"Bar kontrol laptop",el:"#dock",prop:"dock",cfg:{bezel:38,refraction:75,blur:0,saturate:1,specular:.3,dispersion:.08,glass:1.55,brightness:1.16,glow:.3,magnify:.07},size:e=>({w:e.offsetWidth,h:e.offsetHeight,r:32})}
 };
 try{const sv=JSON.parse(localStorage.getItem("lg.cfg2")||"{}");for(const n in sv)if(targets[n])Object.assign(targets[n].cfg,sv[n])}catch(e){}
@@ -66,47 +67,141 @@ function profile(n){
   for(let i=0;i<=N;i++)out[i]=mx>0?out[i]/mx:0;
   return out;
 }
-/* peta pergeseran + peta kilau untuk satu ukuran */
-function build(w,h,r,c){
+/* peta pergeseran + peta kilau untuk satu ukuran.
+   Hasilnya sama persis dengan perhitungan per piksel semula, tetapi piksel di luar
+   pita tepi dan di tengah kaca yang mulus diisi dengan jalan cepat (tidak menghitung
+   Snell/hypot/exp untuk semua piksel). needMap=false dipakai saat peramban tidak
+   mendukung backdrop-filter url() (hanya peta kilau yang dipakai). */
+const LE=new Uint8Array(new Uint32Array([1]).buffer)[0]===1;
+const mapPx=(rv,gv)=>LE?(((255<<24)|(128<<16)|(gv<<8)|rv)>>>0):(((rv<<24)|(gv<<16)|(128<<8)|255)>>>0);
+const specPx=al=>LE?((al<<24)|0xFFFFFF):((255<<24)|(255<<16)|(255<<8)|al);
+const MAP_EMPTY=mapPx(128,128);
+function build(w,h,r,c,needMap){
   const dpr=Math.min(window.devicePixelRatio||1,2),cw=Math.max(1,Math.round(w*dpr)),ch=Math.max(1,Math.round(h*dpr));
-  const dm=document.createElement("canvas"),sp=document.createElement("canvas");
-  dm.width=sp.width=cw;dm.height=sp.height=ch;
-  const dctx=dm.getContext("2d"),sctx=sp.getContext("2d");
-  const di=dctx.createImageData(cw,ch),si=sctx.createImageData(cw,ch);
+  const sp=document.createElement("canvas");
+  sp.width=cw;sp.height=ch;
+  const sctx=sp.getContext("2d");
+  const si=sctx.createImageData(cw,ch),s32=new Uint32Array(si.data.buffer);
+  let dm=null,dctx=null,di=null,d32=null;
+  if(needMap){
+    dm=document.createElement("canvas");
+    dm.width=cw;dm.height=ch;
+    dctx=dm.getContext("2d");
+    di=dctx.createImageData(cw,ch);
+    d32=new Uint32Array(di.data.buffer);
+    d32.fill(MAP_EMPTY);
+  }
   const tab=profile(c.glass),bezel=Math.max(1,Math.min(c.bezel,Math.min(w,h)/2)),rr=Math.min(r,Math.min(w,h)/2);
-  const Lx=-.55,Ly=-.83;
-  for(let py=0;py<ch;py++)for(let px=0;px<cw;px++){
-    const x=(px+.5)/dpr-w/2,y=(py+.5)/dpr-h/2;
-    const qx=Math.abs(x)-(w/2-rr),qy=Math.abs(y)-(h/2-rr);
-    const ox=Math.max(qx,0),oy=Math.max(qy,0),out=Math.hypot(ox,oy);
-    const sdf=out+Math.min(Math.max(qx,qy),0)-rr,dist=-sdf,k=(py*cw+px)*4;
-    let nx,ny;
-    if(out>0){nx=ox/out*Math.sign(x||1);ny=oy/out*Math.sign(y||1)}
-    else if(qx>qy){nx=Math.sign(x||1);ny=0}else{nx=0;ny=Math.sign(y||1)}
-    let vx=0,vy=0;
-    if(dist>=0&&dist<bezel){const m=tab[Math.min(256,Math.round(dist/bezel*256))];vx=-nx*m;vy=-ny*m}
-    if(c.magnify&&dist>=0){vx-=x/(w/2)*c.magnify;vy-=y/(h/2)*c.magnify;const l=Math.hypot(vx,vy);if(l>1){vx/=l;vy/=l}}
-    di.data[k]=Math.round(127.5+127.5*vx);di.data[k+1]=Math.round(127.5+127.5*vy);di.data[k+2]=128;di.data[k+3]=255;
-    /* kilau tepi: tipis di pinggir, lebih terang searah cahaya */
-    if(dist>=-.5){
-      const lit=Math.abs(nx*Lx+ny*Ly),d0=Math.max(dist,0);
-      /* garis kilau tipis + pendar lembut yang lebih lebar di sisi yang kena cahaya */
-      const a=Math.exp(-d0/Math.max(.2,c.rim))*(.22+.78*lit*lit)*c.specular+Math.exp(-d0/(bezel*.55))*(.05+.2*lit*lit)*c.glow;
-      si.data[k]=si.data[k+1]=si.data[k+2]=255;si.data[k+3]=Math.round(Math.min(1,a)*255);
+  const hw=w/2,hh=h/2,iw=hw-rr,ih=hh-rr,mag=c.magnify||0;
+  const Lx=-.55,Ly=-.83,litX=Math.abs(Lx),litY=Math.abs(Ly);
+  const maxRim=Math.max(.2,c.rim),glowWidth=bezel*.55;
+  const cutoff=(amp,k)=>amp>0?k*Math.log(amp/0.0005):0;
+  const specCut=Math.max(cutoff(c.specular,maxRim),cutoff(.25*c.glow,glowWidth))+.5;
+  const alphaOf=(d0,lit)=>{
+    if(d0>specCut)return 0;
+    const a=Math.exp(-d0/maxRim)*(.22+.78*lit*lit)*c.specular+Math.exp(-d0/glowWidth)*(.05+.2*lit*lit)*c.glow;
+    return Math.round(Math.min(1,a)*255);
+  };
+  /* nilai per kolom / per baris: hanya bergantung pada x atau y */
+  const xs=new Float64Array(cw),qxs=new Float64Array(cw),rCol=new Uint8Array(cw),colSpec=new Uint8Array(cw);
+  for(let px=0;px<cw;px++){
+    const x=(px+.5)/dpr-hw,qx=Math.abs(x)-iw;
+    xs[px]=x;qxs[px]=qx;
+    rCol[px]=Math.round(127.5+127.5*(-x/hw*mag));
+    colSpec[px]=qx<=0?alphaOf(rr-qx,litX):0;
+  }
+  /* saat magnify sangat besar, pembatasan panjang vektor tetap dihitung per piksel */
+  const magClamp=mag*Math.SQRT2>1;
+  for(let py=0;py<ch;py++){
+    const y=(py+.5)/dpr-hh,qy=Math.abs(y)-ih;
+    const gVal=Math.round(127.5+127.5*(-y/hh*mag));
+    const rowBits=LE?(((255<<24)|(128<<16)|(gVal<<8))>>>0):0;
+    const rowBase=py*cw;
+    const rowSpec=qy<=0?alphaOf(rr-qy,litY):0;
+    for(let px=0;px<cw;px++){
+      const qx=qxs[px],k=rowBase+px;
+      if(qx<=0&&qy<=0){
+        /* bagian tengah: jarak ke tepi lurus = rr - max(qx,qy) */
+        const dist=rr-(qx>qy?qx:qy);
+        if(needMap){
+          if(dist>=bezel){
+            if(!magClamp)d32[k]=LE?(rowBits|rCol[px]):mapPx(rCol[px],gVal);
+            else{
+              let vx=-xs[px]/hw*mag,vy=-y/hh*mag;
+              const l=Math.hypot(vx,vy);if(l>1){vx/=l;vy/=l}
+              d32[k]=mapPx(Math.round(127.5+127.5*vx),Math.round(127.5+127.5*vy));
+            }
+          }else{
+            let nx,ny;
+            if(qx>qy){nx=Math.sign(xs[px]||1);ny=0}else{nx=0;ny=Math.sign(y||1)}
+            const m=tab[Math.min(256,Math.round(dist/bezel*256))];
+            let vx=-nx*m-xs[px]/hw*mag,vy=-ny*m-y/hh*mag;
+            if(mag){const l=Math.hypot(vx,vy);if(l>1){vx/=l;vy/=l}}
+            d32[k]=mapPx(Math.round(127.5+127.5*vx),Math.round(127.5+127.5*vy));
+          }
+        }
+        s32[k]=specPx(qx>qy?colSpec[px]:rowSpec);
+        continue;
+      }
+      /* sudut kaca / luar kaca */
+      const ox=qx>0?qx:0,oy=qy>0?qy:0,out=Math.hypot(ox,oy);
+      const sdf=out+Math.min(qx>qy?qx:qy,0)-rr,dist=-sdf;
+      if(dist<-.5)continue;
+      const nx=ox/out*Math.sign(xs[px]||1),ny=oy/out*Math.sign(y||1);
+      if(needMap&&dist>=0){
+        if(dist>=bezel){
+          if(!magClamp)d32[k]=LE?(rowBits|rCol[px]):mapPx(rCol[px],gVal);
+          else{
+            let vx=-xs[px]/hw*mag,vy=-y/hh*mag;
+            const l=Math.hypot(vx,vy);if(l>1){vx/=l;vy/=l}
+            d32[k]=mapPx(Math.round(127.5+127.5*vx),Math.round(127.5+127.5*vy));
+          }
+        }else{
+          const m=tab[Math.min(256,Math.round(dist/bezel*256))];
+          let vx=-nx*m-xs[px]/hw*mag,vy=-ny*m-y/hh*mag;
+          if(mag){const l=Math.hypot(vx,vy);if(l>1){vx/=l;vy/=l}}
+          d32[k]=mapPx(Math.round(127.5+127.5*vx),Math.round(127.5+127.5*vy));
+        }
+      }
+      /* kilau tepi: tipis di pinggir, lebih terang searah cahaya */
+      const lit=Math.abs(nx*Lx+ny*Ly),al=alphaOf(dist>0?dist:0,lit);
+      s32[k]=specPx(al);
     }
   }
-  dctx.putImageData(di,0,0);sctx.putImageData(si,0,0);
-  return{map:dm.toDataURL("image/png"),spec:sp.toDataURL("image/png")};
+  if(needMap)dctx.putImageData(di,0,0);
+  sctx.putImageData(si,0,0);
+  return{map:needMap?dm.toDataURL("image/png"):"",spec:sp.toDataURL("image/png")};
 }
 function el(n,a){const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);return e}
  
+/* kaca yang sedang tidak terlihat (pemutar penuh, halaman teman, bar laptop saat
+   papan lirik tertutup) tidak dihitung sampai benar-benar dibuka. */
+const visible={
+  pill:()=>true,
+  mini:()=>true,
+  player:()=>{const e=document.querySelector("#player");return !!e&&e.classList.contains("open")},
+  friends:()=>{const e=document.querySelector("#friendsView");return !!e&&e.classList.contains("on")},
+  dock:()=>{const e=document.querySelector("#player");return !!e&&e.classList.contains("open")&&e.classList.contains("lyr-open")}
+};
+const built=new Map(),applied={};
 function apply(name){
-  const t=targets[name],host=document.querySelector(t.el);if(!host)return;
+  const t=targets[name];if(visible[name]&&!visible[name]())return;
+  const host=document.querySelector(t.el);if(!host)return;
   const s=t.size(host);if(!(s.w>2&&s.h>2))return;
-  const c=Object.assign({},defaults,t.cfg),id="lg-"+name,out=build(s.w,s.h,s.r,c);
+  const c=Object.assign({},defaults,t.cfg),id="lg-"+name;
+  const needMap=supported&&!t.plain;
+  const key=`${needMap?1:0}|${s.w}|${s.h}|${s.r}|${JSON.stringify(c)}`;
+  if(applied[name]===key)return;
+  let out=built.get(key);
+  if(!out){
+    out=build(s.w,s.h,s.r,c,needMap);
+    if(built.size>=12)built.delete(built.keys().next().value);
+    built.set(key,out);
+  }
+  applied[name]=key;
   host.style.setProperty("--lg-spec-"+t.prop,`url("${out.spec}")`);
   let bf;
-  if(supported){
+  if(needMap){
     let f=document.getElementById(id);if(f)f.remove();
     f=el("filter",{id,"color-interpolation-filters":"sRGB"});
     f.appendChild(el("feGaussianBlur",{in:"SourceGraphic",stdDeviation:c.blur,edgeMode:"duplicate",result:"bl"}));
@@ -130,7 +225,8 @@ function apply(name){
   host.style.setProperty("--lg-bf-"+t.prop,bf);
 }
 let timer=0;
-function refresh(){clearTimeout(timer);timer=setTimeout(()=>Object.keys(targets).forEach(apply),30)}
+function applyVisible(){Object.keys(targets).forEach(apply)}
+function refresh(){clearTimeout(timer);timer=setTimeout(applyVisible,30)}
  
 /* nilai dari alamat: ?lg.refraction=30 */
 q.forEach((v,k)=>{
@@ -173,8 +269,12 @@ window.LiquidGlass={tune,
 };
 document.documentElement.classList.add(supported?"lg-on":"lg-fallback");
 if(window.ResizeObserver){const ro=new ResizeObserver(refresh);["#mini","#dock","#player","#friendsView"].forEach(q=>{const m=document.querySelector(q);if(m)ro.observe(m)})}
+if(window.MutationObserver){
+  const mo=new MutationObserver(applyVisible);
+  ["#player","#friendsView"].forEach(sel=>{const m=document.querySelector(sel);if(m)mo.observe(m,{attributes:true,attributeFilter:["class"]})});
+}
 if(q.get("lg.tune"))tune();
 addEventListener("resize",refresh);
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(refresh);
-refresh();
+applyVisible();
 })();

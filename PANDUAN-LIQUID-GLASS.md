@@ -77,6 +77,6 @@ Warna isi kaca ada di `music-audius.css`:
 
 ## Kalau tidak terlihat berubah
 
-- Pastikan server dijalankan ulang dan halaman dimuat ulang (versi file `?v=33`).
+- Pastikan server dijalankan ulang dan halaman dimuat ulang (versi file `?v=63`).
 - Buka `/liquid-glass.js` di browser; kalau tidak muncul, server membaca folder lama.
 - Refraksi hanya terlihat jika ada isi yang berwarna/bergambar di belakang kaca. Di atas latar polos gelap efeknya nyaris tidak tampak. Scroll daftar lagu di belakang bar untuk melihatnya.

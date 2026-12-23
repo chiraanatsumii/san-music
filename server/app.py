@@ -10,6 +10,7 @@ Endpoint:
 Tidak ada video yang pernah dikirim ke browser: stream yang dipilih selalu
 format "bestaudio", dan frontend hanya menampilkan cover + <audio>.
 """
+import gzip
 import os
 import re
 import shutil
@@ -645,6 +646,44 @@ def no_cache_pages(resp):
     """Halaman, CSS, dan JS selalu diambil ulang supaya perubahan langsung terlihat."""
     if request.path == "/" or request.path.endswith((".html", ".css", ".js")):
         resp.headers["Cache-Control"] = "no-cache, must-revalidate"
+    return resp
+
+
+@app.after_request
+def gzip_text(resp):
+    """Kompres halaman, CSS, JS, dan balasan JSON agar lebih ringan (audio tidak disentuh)."""
+    if request.method == "HEAD" or resp.status_code != 200:
+        return resp
+    if resp.headers.get("Content-Encoding") or request.path.startswith("/api/stream/"):
+        return resp
+    try:
+        if request.accept_encodings["gzip"] <= 0:
+            return resp
+    except Exception:  # noqa: BLE001
+        if "gzip" not in (request.headers.get("Accept-Encoding") or "").lower():
+            return resp
+    mime = resp.mimetype or ""
+    if not (mime.startswith("text/") or mime in ("application/javascript", "application/json", "image/svg+xml")):
+        return resp
+    try:
+        if resp.direct_passthrough:
+            resp.direct_passthrough = False
+        data = resp.get_data()
+    except Exception:  # noqa: BLE001
+        return resp
+    if len(data) < 512:
+        return resp
+    packed = gzip.compress(data, compresslevel=6)
+    if len(packed) >= len(data):
+        return resp
+    resp.set_data(packed)
+    resp.headers["Content-Encoding"] = "gzip"
+    resp.headers["Content-Length"] = str(len(packed))
+    vary = resp.headers.get("Vary", "")
+    parts = [p.strip() for p in vary.split(",") if p.strip()]
+    if "Accept-Encoding" not in parts:
+        parts.append("Accept-Encoding")
+    resp.headers["Vary"] = ", ".join(parts)
     return resp
 
 
