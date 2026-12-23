@@ -48,6 +48,9 @@ const ua=navigator.userAgent||"";
 const brands=(navigator.userAgentData&&navigator.userAgentData.brands||[]).map(b=>b.brand).join();
 const chromium=/Chromium/.test(brands)||(/Chrome\/\d+/.test(ua)&&!/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua));
 const q=new URLSearchParams(location.search);
+/* spek rendah: RAM <= 4 GB atau CPU <= 4 inti. Paksa untuk tes: ?lg.spec=low / ?lg.spec=high */
+const paksaSpek=q.get("lg.spec");
+const lowSpec=paksaSpek?paksaSpek==="low":((navigator.deviceMemory||8)<=4||(navigator.hardwareConcurrency||8)<=4);
 const supported=chromium&&q.get("lg.mode")!=="blur"&&window.CSS&&CSS.supports("backdrop-filter","url(#a)");
  
 const svg=document.createElementNS(NS,"svg");
@@ -185,6 +188,7 @@ const visible={
 };
 const built=new Map(),applied={};
 function apply(name){
+  if(name==="player"&&lowSpec)return; /* latar pemutar cukup blur CSS */
   const t=targets[name];if(visible[name]&&!visible[name]())return;
   const host=document.querySelector(t.el);if(!host)return;
   const s=t.size(host);if(!(s.w>2&&s.h>2))return;
@@ -230,7 +234,7 @@ function refresh(){clearTimeout(timer);timer=setTimeout(applyVisible,30)}
  
 /* nilai dari alamat: ?lg.refraction=30 */
 q.forEach((v,k)=>{
-  if(!k.startsWith("lg.")||k==="lg.mode"||k==="lg.tune")return;
+  if(!k.startsWith("lg.")||k==="lg.mode"||k==="lg.tune"||k==="lg.spec")return;
   const n=parseFloat(v),p=k.slice(3).split(".");if(isNaN(n))return;
   if(p.length===2&&targets[p[0]])targets[p[0]].cfg[p[1]]=n;else defaults[p[0]]=n;
 });
@@ -268,6 +272,7 @@ window.LiquidGlass={tune,
   refresh
 };
 document.documentElement.classList.add(supported?"lg-on":"lg-fallback");
+if(lowSpec)document.documentElement.classList.add("lg-low");
 if(window.ResizeObserver){const ro=new ResizeObserver(refresh);["#mini","#dock","#player","#friendsView"].forEach(q=>{const m=document.querySelector(q);if(m)ro.observe(m)})}
 if(window.MutationObserver){
   const mo=new MutationObserver(applyVisible);
@@ -278,3 +283,4 @@ addEventListener("resize",refresh);
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(refresh);
 applyVisible();
 })();
+ 
