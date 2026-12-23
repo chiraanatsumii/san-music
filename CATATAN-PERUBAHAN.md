@@ -49,6 +49,22 @@
 - Versi file naik ke `?v=29` pada CSS dan JS agar browser memuat yang baru.
 - Bagian lain tidak diubah.
 
+## Putaran 7: website lebih ringan (tampilan tetap sama)
+1. **Liquid glass tidak lagi membebani saat halaman dibuka** (`html/liquid-glass.js`):
+   - Peta refraksi dan kilau hanya dibuat untuk kaca yang benar-benar terlihat. Kapsul tab dan bar mini player dihitung saat mulai; pemutar penuh, halaman Teman, dan bar kontrol laptop baru dihitung saat dibuka (dipicu otomatis oleh perubahan kelas).
+   - Hasil dihitung lebih cepat: bagian tengah kaca yang mulus diisi langsung (lebar/tinggi dihitung per baris/kolom) dan perhitungan Snell/hypot/exp hanya dilakukan di pita tepi. Hasil pikselnya sama persis dengan versi sebelumnya (sudah diuji byte-per-byte untuk semua ukuran kaca).
+   - Hasil disimpan di cache dan tidak dihitung ulang bila ukuran/konfigurasi tidak berubah (sebelumnya ikut dihitung ulang setiap resize, font selesai dimuat, atau ResizeObserver berjalan).
+   - Di Safari/Firefox, peta pergeseran tidak dibuat karena tidak dipakai (hanya peta kilau).
+2. **Server mengompres teks** (`server/app.py`): HTML, CSS, JS, dan balasan JSON dikirim dengan gzip bila browser mendukung (ukurannya turun sekitar 60-75%). Stream audio tidak disentuh. Lihat header `Content-Encoding: gzip`.
+3. **Font Inter tidak lagi menghambat tampilan awal** (`html/music-audius.html`): stylesheet Google Fonts dimuat tanpa memblokir render (media print lalu diganti all), dan bobot 800 yang tidak dipakai dihapus.
+4. **Penulisan ke layar lebih hemat** (`html/music-audius.js`): `draw()` hanya memperbarui DOM bila nilai berubah, sehingga event waktu audio yang datang beberapa kali per detik tidak menulis ulang progres, waktu, dan aria berulang-ulang.
+5. **Cover lebih ringan** (`html/music-audius.js`): kartu, daftar, mini player, dan sheet memakai cover 320px (`=w320-h320-l90-rj`); cover 544px tetap dipakai di pemutar penuh.
+6. **Versi file naik ke `?v=63`** pada CSS dan JS.
+- Gaya, tata letak, warna, dan perilaku UI tidak diubah.
+
+## Putaran 8: halaman About Us lebih ringan
+- `html/liquid-glass.js`: halaman Teman/About Us (`friends`) kini memakai kaca buram CSS biasa (`blur(14px) saturate(1.8) brightness(.7)`) alih-alih filter SVG penuh layar (blur 14 + 3 displacement map + 2 blend + saturate per bingkai). Gradien latar, peta kilau tepi, dan transisi geser tetap sama; yang hilang hanya refraksi/pembelokan tepi yang nyaris tak terlihat di layar penuh. Peta pergeseran juga tidak dibuat untuk halaman ini, sehingga saat dibuka jauh lebih cepat.
+
 ## Liquid glass + tema otomatis
 - Liquid glass dipasang dengan nilai tetap di `html/liquid-glass.js`.
 - Warna situs diambil dari gambar tema (`html/theme.js`).

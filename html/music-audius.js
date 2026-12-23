@@ -13,7 +13,9 @@ const APIBASE=String(YTM_API||document.querySelector('meta[name="music-api-base"
 const streamUrl=id=>`${APIBASE}/api/stream/${encodeURIComponent(id)}`;
 const au=new Audio();au.preload="none";
 const pal=[["var(--acc2)","var(--acc)"],["var(--acc)","var(--surf2)"],["var(--acc2)","var(--surf)"],["var(--acc)","var(--bg2)"]];
-const cover=(i,t)=>ART[i]?`style="background:url('${ART[i]}') center/cover;color:transparent;text-shadow:none"`:`style="background:linear-gradient(135deg,${pal[i%4][0]},${pal[i%4][1]})"`;
+/* kartu/daftar/mini player cukup memakai cover 320px; cover penuh 544px hanya untuk pemutar */
+const thumbUrl=u=>String(u||"").replace(/=w\d+-h\d+.*$/,"=w320-h320-l90-rj");
+const cover=(i,t)=>ART[i]?`style="background:url('${thumbUrl(ART[i])}') center/cover;color:transparent;text-shadow:none"`:`style="background:linear-gradient(135deg,${pal[i%4][0]},${pal[i%4][1]})"`;
 const S=[
  ["(Nice Dream)","Radiohead","17 jt"],["Negoro Angin","Denny Caknan","170 jt"],["Teh Hijau","Tulus","274 jt"],["Dunia Yang Nanti","Raim Laode","162 jt"],
  ["Favorite Girl","Justin Bieber","503 jt"],["Hannah Montana","Rex Orange County","3,2 jt"],["Amnesia","Ajeng Febria","793 rb"],["Shape of My Heart","Backstreet Boys","793 jt"],
@@ -64,14 +66,23 @@ function updateLikeButton(){
   $("#like").classList.toggle("liked",liked);
   $("#like").setAttribute("aria-label",liked?"Hapus dari Disukai":"Suka");
 }
+const ui={fill:$("#fill"),mFill:$("#mFill"),cur:$("#cur"),dur:$("#dur"),pTx:$("#pTx"),track:$("#track"),pPlay:$("#pPlay"),mPlay:$("#mPlay"),pIc:$("#pIc")};
 function draw(){
-  $("#fill").style.width=(pos/total*100)+"%";$("#mFill").style.width=(pos/total*100)+"%";$("#cur").textContent=fmt(pos);$("#dur").textContent=fmt(total);
+  /* hanya menulis ke DOM bila nilainya berubah (ontimeupdate bisa datang beberapa kali per detik) */
+  const pct=(pos/total*100)+"%";
+  if(draw.w!==pct){draw.w=pct;ui.fill.style.width=pct;ui.mFill.style.width=pct}
+  const cur=fmt(pos),dur=fmt(total);
+  if(draw.cur!==cur){draw.cur=cur;ui.cur.textContent=cur}
+  if(draw.dur!==dur){draw.dur=dur;ui.dur.textContent=dur}
   /* lingkaran berputar di tombol play selama notifikasi "disiapkan" tampil */
   const busy=playing&&held,state=busy?"busy":playing?"pause":"play";
-  if(draw.p!==state){draw.p=state;const ic=busy?'<svg class="i spin" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" opacity=".25"/><path class="arc" d="M21 12a9 9 0 0 0-9-9"/></svg>':icon(playing?"pause":"play",1);$("#mPlay").innerHTML=ic;$("#pIc").innerHTML=ic}
-  $("#pTx").textContent=playing?"Jeda":"Putar";
-  $("#track").setAttribute("aria-valuemax",String(Math.round(total)));$("#track").setAttribute("aria-valuenow",String(Math.round(pos)));
-  $("#pPlay").classList.toggle("pl",playing);
+  if(draw.p!==state){draw.p=state;const ic=busy?'<svg class="i spin" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" opacity=".25"/><path class="arc" d="M21 12a9 9 0 0 0-9-9"/></svg>':icon(playing?"pause":"play",1);ui.mPlay.innerHTML=ic;ui.pIc.innerHTML=ic}
+  const tx=playing?"Jeda":"Putar";
+  if(draw.tx!==tx){draw.tx=tx;ui.pTx.textContent=tx}
+  const max=String(Math.round(total)),now=String(Math.round(pos));
+  if(draw.max!==max){draw.max=max;ui.track.setAttribute("aria-valuemax",max)}
+  if(draw.now!==now){draw.now=now;ui.track.setAttribute("aria-valuenow",now)}
+  if(draw.pl!==playing){draw.pl=playing;ui.pPlay.classList.toggle("pl",playing)}
 }
 function updateModeButtons(){
   $("#coverMode").classList.toggle("active",playerMode==="cover");
@@ -441,7 +452,7 @@ function openSection(sourceId,title){
    Foto ada di folder img; kalau "foto" dihapus, dipakai foto profil GitHub. */
 const ABOUT=[
   {user:"chiraanatsumii",foto:"img/chira.jpg",text:"lier"},
-  {user:"anotheroom1",foto:"img/anotheroom.jpg",text:"anj###"},
+  {user:"anotheroom1",foto:"img/anotheroom.jpg",text:"ou shi :33:"},
   {user:"sran42435-lgtm",foto:"img/sran.jpg",text:"masukan teks"}
 ];
 function aboutSection(){
