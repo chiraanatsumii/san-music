@@ -451,7 +451,7 @@ function openSection(sourceId,title){
 /* isi "About Us": ubah nama, kata-kata, atau foto di sini.
    Foto ada di folder img; kalau "foto" dihapus, dipakai foto profil GitHub. */
 const ABOUT=[
-  {user:"chiraanatsumii",foto:"img/chira.jpg",text:"lier"},
+  {user:"chiraanatsumii",foto:"img/chira.jpg",text:"stop the coding"},
   {user:"anotheroom1",foto:"img/anotheroom.jpg",text:"ou shi :33:"},
   {user:"sran42435-lgtm",foto:"img/sran.jpg?v=2",link:"https://github.com/deepmindofficial26-jpg",text:"masukan teks"}
 ];
