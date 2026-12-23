@@ -337,3 +337,6 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc2);outline-o
 .friends-view{display:block;visibility:hidden;transform:translateX(100%);transition:transform .45s cubic-bezier(.2,.8,.2,1),visibility 0s .45s}
 .friends-view.on{visibility:visible;transform:none;transition:transform .45s cubic-bezier(.2,.8,.2,1),visibility 0s}
  
+ 
+.lg-low .player,.lg-fallback .player{-webkit-backdrop-filter:blur(10px) brightness(.7);backdrop-filter:blur(10px) brightness(.7)}
+ 
