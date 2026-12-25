@@ -340,3 +340,20 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc2);outline-o
  
 .lg-low .player,.lg-fallback .player{-webkit-backdrop-filter:blur(10px) brightness(.7);backdrop-filter:blur(10px) brightness(.7)}
  
+ 
+/* ===== LAPTOP: menu Beranda/Cari/Koleksi pindah ke sisi kiri ===== */
+@media (min-width:900px) and (min-height:500px){
+  .nav{top:0;bottom:0;right:auto;width:72px;height:auto;flex-direction:column;justify-content:flex-start;gap:8px;padding-top:16px;border-top:0;border-right:1px solid rgba(255,255,255,.06)}
+  .nav button{z-index:3;width:60px;height:54px;justify-content:center;flex:none;font-size:11px;gap:1px}
+  .nav button i{width:46px;height:26px}
+  .nav button i .i{width:20px;height:20px}
+  .nav::before,.nav[data-active="search"]::before,.nav[data-active="lib"]::before{left:6px;width:60px;height:54px;border-radius:27px}
+  .nav::before{top:var(--indicator-top,16px)}
+  .nav[data-active="search"]::before{top:var(--indicator-top,78px)}
+  .nav[data-active="lib"]::before{top:var(--indicator-top,140px)}
+  .screen{padding-left:72px}
+  .friends-view{padding-left:72px;bottom:0}
+  .mini{left:84px;bottom:12px}
+  .fab{bottom:96px}
+}
+ 
